@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a121e"><meta name="robots" content="noindex,nofollow">
+<title>Radar da Viagem · Brasília e Pedro Juan Caballero</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23091922' stroke='%2344dfc7'/%3E%3Cpath d='M16 16L26 6A14 14 0 0 0 3 11Z' fill='%2344dfc7'/%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><defs><linearGradient id="sweep" x1=".25" y1=".1" x2=".95" y2=".5"><stop stop-color="#46f8c6" stop-opacity=".04"/><stop offset="1" stop-color="#45ffcf" stop-opacity=".8"/></linearGradient></defs><g fill="none" stroke="#53eace" stroke-width="2.3"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="12" opacity=".62"/><path d="M24 24 38 10"/><path d="M24 24 9 11Q24 -4 38 10Z" fill="url(#sweep)" stroke="none"/></g><g fill="#88ffe6"><circle cx="24" cy="24" r="3.2"/><circle cx="15" cy="32" r="2.5"/><circle cx="33" cy="16" r="2.4"/></g></svg>
+ <h1>Radar da Viagem</h1></div>
+ <div class="route-title">Brasília <i>•</i> Pedro Juan Caballero</div>
+ <div class="sync"><span id="sync" aria-live="polite">Consultando fontes…</span><button id="refresh" class="icon" aria-label="Atualizar dados" title="Atualizar dados" data-icon="refresh"></button><button id="help" class="icon" title="Como funciona" aria-label="Como funciona" data-icon="help"></button></div>
+</header>
+<nav id="dates" aria-label="Período de análise"></nav>
+<main>
+ <section id="map" aria-label="Mapa meteorológico interativo">
+  <canvas id="ground" aria-hidden="true"></canvas><canvas id="roads" aria-hidden="true"></canvas>
+  <div id="pins"></div>
+  <div id="layers" class="floating" role="group" aria-label="Camadas do mapa"><button data-layer="risk" aria-pressed="true"><span data-icon="layers"></span>Risco</button><button data-layer="rain"><span data-icon="rain"></span>Chuva</button><button data-layer="wind"><span data-icon="wind"></span>Rajadas</button></div>
+  <div id="controls"><button id="mode" title="Alternar vista" class="floating">3D</button><div class="floating"><button id="plus" aria-label="Aproximar" data-icon="plus"></button><button id="minus" aria-label="Afastar" data-icon="minus"></button></div><button class="floating" id="fit" title="Enquadrar trecho" aria-label="Enquadrar trecho" data-icon="fit"></button></div>
+  <div id="legend" class="floating"></div>
+  <button class="credits" id="credits">Relevo e fontes</button>
+  <div id="loader">Carregando o relevo…</div>
+ </section>
+ <aside id="panel"><div id="summary"></div><div id="stations"></div></aside>
+</main>
+<footer><span data-icon="alert"></span><div><strong>Água na pista?</strong> Nunca atravesse. <span class="extra">A previsão não confirma se a via está liberada.</span></div><button id="openNews"><span data-icon="news"></span>Notícias <b id="newsQty"></b></button><button id="openAlerts"><span data-icon="bell"></span><span id="alertLabel">Avisos e vias</span></button></footer>
+<dialog id="dialog"><div class="modalhead"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="Fechar" data-icon="close"></button></div><div id="content"></div></dialog>
+<script src="track.js" defer></script><script src="weather.js" defer></script><script src="avisos.js" defer></script><script src="map.js" defer></script><script src="app.js" defer></script><script src="reader.js" defer></script>
+</body></html>

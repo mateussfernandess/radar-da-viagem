@@ -26,10 +26,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Testar horários e risco
-        run: node test.mjs
+      - name: Testar horários, risco e notícias
+        run: |
+          node test.mjs
+          node test-news.mjs
+          for f in public/*.js; do node --check "$f"; done
       - name: Coletar e validar previsões e avisos
         run: node pipeline.mjs
+      - name: Pesquisar as rodovias em feeds de notícias
+        env:
+          NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json
+        run: node news.mjs
       - uses: actions/upload-pages-artifact@v4
         if: hashFiles('public/index.html') != ''
         with:
