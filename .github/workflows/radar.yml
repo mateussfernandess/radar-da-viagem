@@ -29,6 +29,7 @@ jobs:
       - name: Testar horários, risco e notícias
         run: |
           node test.mjs
+          node test-estrada.mjs
           node test-news.mjs
           for f in public/*.js; do node --check "$f"; done
       - name: Coletar e validar previsões e avisos

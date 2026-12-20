@@ -1,6 +1,7 @@
 // Consulta RSS pública. O texto é usado somente para reconhecer menções, nunca arquivado.
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 export const roads = ['BR-060','BR-153','BR-163','BR-267','MS-162','MS-164','GO-184','GO-206','GO-050','BR-364','BR-158','BR-262']
 const day=86400000, maxAge=7*day
@@ -83,7 +84,8 @@ export function mergeNews(items,now=Date.now()){
     else{
       const direct=u=>new URL(u).hostname!=='news.google.com'
       const preferred=direct(url)>direct(prev.url)?record:prev
-      const merged={...preferred,roads:[...new Set([...prev.roads,...keys])],local:prev.local||record.local}
+      const merged={...preferred,at:prev.url===url?Math.min(prev.at,record.at):preferred.at,
+        roads:[...new Set([...prev.roads,...keys])],local:prev.local||record.local}
       Object.assign(prev,merged)
     }
     byTitle.set(key,prev||record);byUrl.set(url,prev||record)
@@ -105,10 +107,22 @@ export const feeds=[
   {name:'g1 Mato Grosso do Sul',url:'https://g1.globo.com/rss/g1/ms/mato-grosso-do-sul'},
   {name:'g1 Distrito Federal',url:'https://g1.globo.com/rss/g1/distrito-federal'}
 ]
+export function retryUntil(header,now){
+  const text=String(header??'').trim()
+  const t=/^\d+$/.test(text)?now+Number(text)*1000:Date.parse(text)
+  return Number.isSafeInteger(t)&&t>=now&&t<=8640000000000000?t:now+20*60000
+}
 async function get(url,signal,limit=4800000){
   const r=await fetch(url,{signal,cache:'no-store',headers:{Accept:'application/rss+xml,application/xml,text/xml,application/json;q=0.8,*/*;q=0.2'}})
-  if(!r.ok)throw Error('HTTP '+r.status)
-  if(!link(r.url)||Number(r.headers.get('content-length'))>limit)throw Error('Resposta inesperada')
+  if(!r.ok||!link(r.url)||Number(r.headers.get('content-length'))>limit){
+    const err=Error(r.ok?'Resposta inesperada':'HTTP '+r.status)
+    if(r.status===429||r.status===503){
+      err.pause=true
+      err.after=r.headers.get('retry-after')
+    }
+    await r.body?.cancel().catch(()=>{})
+    throw err
+  }
   let size=0,buf=[]
   for await(const chunk of r.body){
     size+=chunk.length
@@ -122,28 +136,68 @@ async function previous(signal){
   try{
     const p=JSON.parse(process.env.NEWS_PREVIOUS?
       await get(process.env.NEWS_PREVIOUS,signal,3500000):await readFile('public/noticias.json','utf8'))
-    return Array.isArray(p.items)?p.items:[]
-  }catch{return []}
+    return Array.isArray(p?.items)?p:{}
+  }catch{return {}}
 }
-export async function collect(now=Date.now()){
-  const stop=AbortSignal.timeout(17500)
-  const cache=previous(AbortSignal.timeout(7000))
-  const result=await Promise.all(feeds.map(async (feed,i)=>{
-    try{
-      if(feed.road)await new Promise(resolve=>setTimeout(resolve,i*375))
-      const text=await get(feed.url,stop)
-      const {count,items}=parseFeed(text,feed,now)
-      console.log(feed.name,':',items.length,'menções em',count,'itens')
-      return items
-    }catch(err){console.warn(feed.name,': falhou ·',err.message);return null}
+export async function collect(now=Date.now(),options={}){
+  // O teto inclui a leitura do histórico. Não prolongar a publicação do tempo.
+  const stop=AbortSignal.timeout(options.budget??22000)
+  const clock=options.clock??Date.now,wait=options.wait??sleep
+  const origin=clock()
+  const old=options.cache??await previous(AbortSignal.any([stop,AbortSignal.timeout(4000)]))
+  const groups=Map.groupBy(feeds,f=>new URL(f.url).hostname)
+  const cooldown={},cursor={},good=[]
+  await Promise.all([...groups].map(async ([host,list])=>{
+    const start=Number.isInteger(old.cursor?.[host])?Math.abs(old.cursor[host])%list.length:0
+    const until=old.cooldown?.[host]
+    cursor[host]=start
+    if(Number.isSafeInteger(until)&&until>now){
+      cooldown[host]=until
+      console.warn(host,'· pausa solicitada pela fonte ainda vigente')
+      return
+    }
+    const interval=host==='news.google.com'?1200:500
+    let earliest=0,errors=0
+    // Uma fila por domínio. Em caso de limite, retomar pela consulta pendente
+    // apenas em outra execução, depois do prazo informado pela fonte.
+    for(let i=0;i<list.length&&!stop.aborted;i++){
+      const idx=(start+i)%list.length,feed=list[idx]
+      cursor[host]=idx
+      try{
+        const remaining=earliest-clock()
+        if(remaining>0)await wait(remaining,null,{signal:stop})
+        stop.throwIfAborted()
+        earliest=clock()+interval
+        const text=await get(feed.url,AbortSignal.any([stop,AbortSignal.timeout(5000)]))
+        const {count,items}=parseFeed(text,feed,now)
+        good.push(items)
+        errors=0
+        console.log(feed.name,':',items.length,'menções em',count,'itens')
+      }catch(err){
+        console.warn(feed.name,': falhou ·',err.message)
+        if(err.pause){
+          cooldown[host]=retryUntil(err.after,now+clock()-origin)
+          console.warn(host,'· consultas suspensas até outra execução, após',new Date(cooldown[host]).toISOString())
+          break
+        }
+        if(stop.aborted||++errors>=2)break
+      }
+      cursor[host]=(idx+1)%list.length
+    }
   }))
-  const good=result.filter(Boolean)
-  const items=mergeNews([...good.flat(),...await cache],now)
+  const items=mergeNews([...good.flat(),...(old.items??[])],now)
+  const last=Number.isFinite(old.at)&&old.at<=now?old.at:null
   console.log('Notícias:',good.length,'de',feeds.length,'consultas válidas ·',items.length,'títulos ·',items.filter(x=>x.local).length,'com indício local')
-  return {at:now,ok:good.length===feeds.length,feeds:good.length,totalFeeds:feeds.length,roads,items}
+  return {at:good.length?now:last,attemptedAt:now,ok:good.length===feeds.length,
+    feeds:good.length,totalFeeds:feeds.length,roads,items,cooldown,cursor}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const news=await collect()
-  await mkdir('public',{recursive:true})
-  await writeFile('public/noticias.json',JSON.stringify(news))
+  try{
+    const news=await collect()
+    await mkdir('public',{recursive:true})
+    await writeFile('public/noticias.json',JSON.stringify(news))
+  }catch(error){
+    // Notícias são opcionais. Não impedir a publicação do boletim meteorológico.
+    console.warn('::warning::Agregador indisponível. Preservando a publicação meteorológica.',error.message)
+  }
 }

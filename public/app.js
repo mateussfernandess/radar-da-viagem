@@ -65,22 +65,24 @@ function status(now){
  $('sync').style.setProperty('--dot',ok&&!stale&&!failed?'#50dfb6':loading?'#91b6c4':'#ffcd5c');
  $('sync').textContent=loading&&!ok?'Consultando…':!ok?(latest?'Dados vencidos':'Sem previsão'):(failed||stale?'Em cache · ':'Coleta ')+time(latest)+' BRT';
  $('refresh').classList.toggle('rot',loading);$('refresh').disabled=loading;
- const notices=['br','py'].flatMap(k=>fresh(data[k],now,90*M)?data[k].items.filter(a=>a.start<=now&&a.end>now):[]);
+ const notices=['br','py'].flatMap(k=>liveWarnings(data[k],now).filter(a=>a.start<=now));
  $('alertLabel').textContent=notices.length?notices.length+(notices.length===1?' aviso':' avisos')+' · vias':'Avisos e vias';
 }
 function render(reset=false){
  const now=Date.now();reports=legs.map((_,i)=>report(i,data,now,shifts[i]||0));dates();status(now);
  const r=reports[day],l=legs[day],row=r.rows.find(x=>x.ix===selected)??r.best??r.rows[0];currentRow=row;
- const focus=row.ix,score=row.score,tone=colors[level(score)],complete=r.count===r.rows.length;
+ const focus=row.ix,score=selected<0?r.score:row.score,tone=colors[level(score)],complete=!r.partial;
  const t1=r.rows[0],t2=r.rows.at(-1),ended=t2.to<now&&day;
  const atRisk=selected===-1?'Maior risco':'Ponto selecionado';
  const head=day?l.name:'Risco meteorológico';
- const unknown=!valid(score),warning=(!row.noticeOK?'Avisos '+(row.p.uf==='PY'?'DMH':'INMET')+' sem confirmação. ':'');
+ const missingSources=[...new Set((selected<0?r.rows:[row]).filter(x=>!x.noticeOK).map(x=>x.p.uf==='PY'?'DMH':'INMET'))];
+ const unknown=!valid(score),warning=missingSources.length?'Avisos '+missingSources.join(' e ')+' sem confirmação. ':'';
+ const reason=unknown&&r.partial&&selected<0?'Cobertura insuficiente':row.reason;
  let message=ended?'Período encerrado. Valores de modelo, sem confirmação em campo.':day&&t1.eta-now>72*H?'Tendência de longo prazo. Confira novamente na véspera.':day===5&&!(5 in shifts)?'Saída estimada às 08:00 de MS. Ajuste após o café.':day===3?'O Paraguai está 1 h à frente de Ponta Porã.':day?'Horários locais estimados. Confira as condições da via.':'Previsão por hora. Não indica alagamento confirmado.';
  const special=day===5&&!ended?'Saída '+(5 in shifts?'ajustada':'estimada')+' · ':day?'Saída · ':'';
  const subtitle=day?special+time(t1.eta,t1.p.offset)+' '+t1.p.uf+' · '+l.sub:'Próximas 3 h · '+r.rows.length+' pontos monitorados';
  $('summary').innerHTML='<div class="mhead"><h2>'+head+'</h2>'+(day?'<button class="action" id="adjust">'+icon('clock',15)+'Horário</button>':'<button class="action" id="aboutScore">'+icon('help',16)+'Índice</button>')+'</div><p class="sub">'+subtitle+'</p>'+
- '<div class="gauge" style="--tone:'+tone+'">'+makeGauge(score)+'<div><div class="eyebrow">'+(ended?'Encerrado':!complete?'Cobertura parcial':atRisk)+'</div><h3>'+(unknown&&loading?'Consultando':classes[level(score)])+'</h3><p>'+row.p.name+(unknown&&!r.count?'':' · '+row.p.uf)+'</p><div class="sub">'+(unknown&&loading?'Buscando previsões':row.reason)+'</div></div></div>'+
+ '<div class="gauge" style="--tone:'+tone+'">'+makeGauge(score)+'<div><div class="eyebrow">'+(ended?'Encerrado':!complete?'Cobertura parcial':atRisk)+'</div><h3>'+(unknown&&loading?'Consultando':classes[level(score)])+'</h3><p>'+row.p.name+(unknown&&!r.count?'':' · '+row.p.uf)+'</p><div class="sub">'+(unknown&&loading?'Buscando previsões':reason)+'</div></div></div>'+
  '<div class="met">'+metric('rain','Chuva 1 h',row.rain,'mm')+metric('drop','Acum. 24 h',row.accum,'mm')+metric('wind','Rajada',valid(row.wind)?Math.round(row.wind):null,'km/h')+'</div>'+
  '<div class="between" style="margin-top:7px"><button class="action" id="hourDetail">'+icon('bars',15)+'Ver por hora</button>'+(selected!==-1?'<button class="action" id="backMax">Maior risco · '+(r.score??'–')+'</button>':'<span class="sub">'+row.p.uf+' · '+localRange(row)+'</span>')+'</div>'+
  '<p class="note'+(r.partial||warning?' warn':'')+'">'+((r.partial&&!loading?'* '+r.count+' de '+r.rows.length+' índices. Dados incompletos. ':'')+(loading&&!r.count?'':warning)+message)+'</p>'+
@@ -103,7 +105,7 @@ function detail(r){
  '<p>'+date(t,off)+' · Hora local (UTC−'+off+'). '+(day?'Passagem prevista':'Janela atual')+' de <strong>'+localRange(r)+'</strong>.</p>'+
  (r.warnings.length?'<div class="notice">'+esc(r.warnings.map(a=>a.title).join(' · '))+'</div>':'')+
  (hours.length?'<h3>Previsão por hora</h3><p class="sub">Cada linha mostra a hora que termina no horário indicado. A faixa destacada entra no cálculo do trecho. O índice da tabela considera só o modelo meteorológico.</p>'+
- '<table><thead><tr><th>Fim</th><th>Chuva</th><th>Chance</th><th>Rajada</th><th>Índice</th></tr></thead><tbody>'+hours.map(h=>'<tr style="'+(h.t>r.from&&h.t-H<r.to?'background:#1e3c48':'')+'"><td>'+(time(h.t,off)==='00:00'?date(h.t,off)+' ':'')+time(h.t,off)+'</td><td>'+fmt(h.rain)+' mm</td><td>'+fmt(h.prob)+'%</td><td>'+(valid(h.wind)?Math.round(h.wind):'–')+' km/h</td><td style="color:'+colors[level(h.score)]+'">'+h.score+'</td></tr>').join('')+'</tbody></table>':'<p>Sem previsão válida para esta janela. Tente atualizar os dados.</p>')+
+ '<table><thead><tr><th>Fim</th><th>Chuva</th><th>Chance</th><th>Rajada</th><th>Índice</th></tr></thead><tbody>'+hours.map(h=>'<tr style="'+(h.t>r.from&&h.t-H<r.to?'background:#1e3c48':'')+'"><td>'+(time(h.t,off)==='00:00'?date(h.t,off)+' ':'')+time(h.t,off)+'</td><td>'+fmt(h.rain)+' mm</td><td>'+fmt(h.prob)+'%</td><td>'+(valid(h.wind)?Math.round(h.wind):'–')+' km/h</td><td style="color:'+colors[level(h.score)]+'">'+(h.score??'–')+'</td></tr>').join('')+'</tbody></table>':'<p>Sem previsão válida para esta janela. Tente atualizar os dados.</p>')+
  '<p class="note">Fonte · '+link('https://open-meteo.com/','Open-Meteo')+(r.at?' · '+date(r.at)+' às '+time(r.at)+' BRT':'')+'</p>','detail');
  if(['bri','dou','ita','pon','mar','sid'].includes(r.p.id)){
   const road=['bri','sid'].includes(r.p.id)?'MS-162':'MS-164';
@@ -124,7 +126,7 @@ function adjust(){
 function alerts(){
  const now=Date.now();let body='<p>Confira a condição das rodovias antes de sair e durante as paradas. O índice não monitora a pista.</p><div class="notice">MS-164 · Em 20/12/2026, o Midiamax relatou uma interdição perto de Itamarati e Copo Sujo. Esse registro não indica a situação atual. Confira o boletim mais recente.</div><p>'+link(channels.road,'Boletins da Polícia Militar Rodoviária e Agesul')+' · '+link('https://midiamax.com.br/politica/2026/prefeito-ponta-pora-interdita-ms-164-rodovia-liga-antonio-joao-apos-alagamentos/','Relato de 20/12')+'</p>';
  for(let k of ['br','py']){
-  let src=data[k],ok=fresh(src,now,90*M),items=ok?src.items.filter(a=>a.end>now):[];
+  let src=data[k],ok=fresh(src,now,90*M),items=liveWarnings(src,now);
   body+='<h3>'+link(channels[k],k==='br'?'INMET · Brasil':'DMH · Paraguai')+'</h3><p class="sub">'+(ok&&src.ok?'Consulta '+date(src.at)+' às '+time(src.at)+' BRT':'Cobertura automática indisponível ou parcial. Consulte a fonte.')+'</p>';
   if(!items.length&&ok&&src.ok)body+='<p>Nenhum aviso de chuva ou vento identificado nos pontos consultados. A cobertura pode ser limitada.</p>';
   for(let a of items){let ps=a.ids.map(id=>points[indices[id]]).filter(Boolean),off=k==='py'?3:ps[0]?.offset||3;
@@ -140,7 +142,7 @@ function help(){
  '<h3>Como o índice é calculado</h3><p>A cor do trecho segue o maior valor entre os pontos com cobertura. Os limites abaixo são uma heurística deste painel. Dentro das faixas, o valor varia de forma linear.</p>'+
  '<table><tr><th>Faixa</th><th>Chuva 1 h</th><th>24 h</th><th>Rajada</th></tr>'+['0–29','30–54','55–79','80–100'].map((x,j)=>'<tr><td style="color:'+colors[j]+'">'+classes[j]+' '+x+'</td><td>'+['< 3','≥ 3','≥ 10','≥ 20'][j]+' mm</td><td>'+['< 25','≥ 25','≥ 50','≥ 80'][j]+' mm</td><td>'+['< 40','≥ 40','≥ 60','≥ 80'][j]+' km/h</td></tr>').join('')+'</table>'+
  '<p class="note">Chance de chuva contribui com até 22 pontos. Trovoadas elevam o índice para pelo menos 65. Avisos oficiais de chuva ou vento que coincidem com a janela estabelecem mínimos de 45, 75 ou 95 conforme a severidade. Os fatores não são somados.</p>'+
- '<h3>Horários e limites</h3><p>“Agora” cobre a hora em curso e as duas seguintes. Cada dia considera uma hora antes e depois da passagem estimada, incluindo as horas que tocam essa janela. Em 30/12 considera os períodos do passeio. Cada indicador mostra seu máximo na janela. O acumulado soma as 24 horas anteriores a cada fim de hora, com dados de modelo.</p>'+
+ '<h3>Horários e limites</h3><p>“Agora” considera as horas que coincidem com as próximas três horas, inclusive as frações da primeira e da última. Cada dia considera uma hora antes e depois da passagem estimada. Em 30/12 considera os períodos do passeio. Cada indicador mostra seu máximo na janela. O acumulado soma as 24 horas anteriores a cada fim de hora, com dados de modelo.</p><p>Se faltar uma previsão ou a confirmação dos avisos, o resumo sinaliza a cobertura parcial. Nesse caso, índices gerais abaixo de 30 ficam ocultos. Os pontos individuais continuam disponíveis para consulta.</p>'+
  '<p>DF, GO e Paraguai usam UTC−3. MS usa UTC−4. A volta em 01/01 começa às 08:00 de MS por estimativa, ajustável. Os horários incluem aproximações de paradas. Depois de 72 horas, trate o resultado como tendência.</p>'+
  '<p>Dados de previsão com mais de 3 horas e avisos consultados há mais de 90 minutos saem do cálculo. Um asterisco indica cobertura incompleta. Cinza indica ausência de índice. Mesmo um índice baixo não descarta alagamento, cheia a montante ou dano na estrada.</p>'+
  '<h3>Fontes e atualização</h3><p>Consulta programada a cada 30 minutos no GitHub Actions, sujeita a atrasos. O painel aberto verifica novas coletas a cada 10 minutos. Use o botão de atualizar para tentar uma consulta direta de previsão.</p>'+
@@ -154,7 +156,7 @@ async function readJSON(name){
 }
 async function refresh(force=false){
  if(loading)return;loading=true;last=Date.now();failed=false;status(last);
- const more=readJSON('noticias').then(x=>{if(x&&Array.isArray(x.items)&&valid(x.at)){news=x;setStore('news',x);newsCount();if(modalKey==='news')showNews()}}).catch(()=>{});
+ const more=readJSON('noticias').then(x=>{if(x&&Array.isArray(x.items)&&(valid(x.at)||x.at===null&&valid(x.attemptedAt))){news=x;setStore('news',x);newsCount();if(modalKey==='news')showNews()}}).catch(()=>{});
  try{
   const x=await readJSON('dados');
   if(x.v!==1||!x.wx)throw Error('formato');

@@ -8,7 +8,7 @@ De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação
 
 Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage ao pior índice da aba, mesmo ao consultar um ponto específico. Fica atento em previsões distantes e ao detectar relatos recentes de possíveis impactos ou cobertura parcial. Ele não estima a chance de concluir a viagem. Na MS-162 e MS-164 o painel usa também as posições das pontes sobre os rios Brilhante e Dourados do cadastro da Agesul. Não há medição do nível da água.
 
-- **Agora** mostra o máximo da hora em curso e das duas seguintes, em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.
+- **Agora** considera os intervalos horários que cruzam as próximas três horas em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.
 - **Índice** mostra a maior contribuição isolada de chuva em uma hora, chuva nas últimas 24 horas até o momento simulado, rajada, probabilidade de precipitação, trovoada ou aviso aplicável. A função `risk` em `public/weather.js` define as curvas. É um indicador próprio de triagem. Não tem calibração como probabilidade de inundação ou acidente.
 - **Avisos e vias** mostra vigência e cobertura dos avisos disponíveis e o link para os boletins rodoviários. O INMET usa municípios ou polígonos e a DMH usa polígonos CAP. Cobertura parcial e dados antigos recebem sinalização.
 - **Notícias** reúne menções a 12 rodovias nos últimos sete dias, com filtro por estrada, localidade e assunto. Homônimos, trechos distantes e atrasos de indexação são possíveis. A busca é limitada aos títulos e ao conteúdo distribuído pelos feeds. Notícias não entram no índice.
@@ -16,6 +16,10 @@ Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage a
 **Não atravesse áreas alagadas.** Verifique boletins, bloqueios e sinalização em campo. O traçado simplifica curvas e acessos e não deve ser usado para navegação. Os dados de modelo não representam leituras de sensores na pista. Em horizontes superiores a 72 horas, use apenas como tendência.
 
 ## Operação
+
+O [modo Android Auto](central/ANDROID-AUTO.md) exibe o trecho do dia e o ponto de maior risco nas próximas três horas na central. O [boletim da central](https://mateussfernandess.github.io/radar-da-viagem/estrada.json) acompanha o calendário local de partida até 02/01 às 03h de Brasília. Fora desse período considera toda a rota. Não usa GPS. A janela parte do instante da coleta e o app verifica a validade antes de desenhar o mapa. Os valores não informam se há bloqueio ou água na pista.
+
+Se a cobertura estiver incompleta, um máximo inferior a 30 fica oculto. Sinais relevantes independentes, como uma rajada mesmo quando a chuva está ausente, permanecem visíveis. Um aviso preservado em uma consulta parcial mantém sua própria hora de coleta e validade. Se uma fonte de notícias limitar os acessos, o coletor respeita a pausa solicitada e preserva as datas originais dos itens.
 
 O GitHub Actions executa testes, coleta, consolida e publica a pasta `public` nos minutos 13 e 43 de cada hora, a cada alteração na branch principal ou por disparo manual. A execução é sujeita a atrasos, indisponibilidade das fontes e às regras de inatividade do GitHub. O navegador verifica a coleta a cada 10 minutos. Previsões com mais de 3 h e avisos consultados há mais de 90 min são descartados do índice. O estado local mantém horários personalizados e o último conjunto disponível.
 

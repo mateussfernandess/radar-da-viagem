@@ -31,7 +31,7 @@ function plan(day,now=Date.now(),shift=0){
  return l.times.map((minutes,i)=>{
    const ix=l.start+(l.rev?-i:i),p=points[ix];
    const eta=day?start+(minutes+shift)*M+p.offset*H:now;
-   const from=day?(l.until?eta:eta-H):Math.floor(now/H)*H;
+   const from=day?(l.until?eta:eta-H):now;
    const to=day?(l.until?start+(l.until[i]+shift)*M+p.offset*H:eta+H):from+3*H;
    return {p,ix,eta,from,to}
  })
@@ -47,10 +47,16 @@ function normalizeForecast(raw,list,at=Date.now()){
  if(data.length!==list.length)throw Error('Quantidade de pontos inesperada');
  return Object.fromEntries(data.flatMap((r,i)=>{
   let h=r?.hourly,p=list[i],n=h?.time?.length;
-  if(!n||Math.abs(r.latitude-p.lat)>.6||Math.abs(r.longitude-p.lon)>.6||!valid(r.latitude)||!valid(r.longitude)||r.hourly_units?.precipitation!=='mm'||!['km/h','kmh'].includes(r.hourly_units?.wind_gusts_10m)||!h.time.every((t,j)=>valid(t)&&t===h.time[0]+j*3600)||!h.precipitation?.some(valid))return [];
+  if(!n||!Array.isArray(h.time)||!valid(r.latitude)||!valid(r.longitude)||Math.abs(r.latitude-p.lat)>.6||Math.abs(r.longitude-p.lon)>.6||!h.time.every((t,j)=>valid(t)&&t===h.time[0]+j*3600))return [];
   let start=h.time[0]*1000;
   if(start>at-23*H||start+(n-1)*H<at+3*H)return [];
-  const series=fields.map((k,j)=>Array.from({length:n},(_,x)=>{let v=h[k]?.[x];return valid(v)&&(j===4?v>=-80&&v<75:v>=0&&v<=[600,100,500,99][j])?v:null}));
+  // A missing or incompatible variable must not erase independent severe signals.
+  const units=r.hourly_units||{};
+  const series=fields.map((k,j)=>{
+   const usable=Array.isArray(h[k])&&(j!==0||units[k]==='mm')&&(j!==2||['km/h','kmh'].includes(units[k]));
+   return Array.from({length:n},(_,x)=>{let v=usable?h[k][x]:null;return valid(v)&&(j===4?v>=-80&&v<75:v>=0&&v<=[600,100,500,99][j])?v:null})
+  });
+  if(!series.slice(0,4).some(a=>a.some(valid)))return [];
   return [[p.id,{at,start,series}]]
  }))
 }
@@ -91,40 +97,64 @@ function risk(rain,accum,wind,prob,storm,warning){
 const level=v=>!valid(v)?4:v>=80?3:v>=55?2:v>=30?1:0;
 const classes=['Baixo','Moderado','Alto','Muito alto','Sem dados'],colors=['#50dfb6','#ffcd5c','#ff904d','#ff627a','#96aabe'];
 const fresh=(item,now,age)=>item&&valid(item.at)&&now-item.at<=age&&now-item.at>=-5*M;
+function liveWarnings(source,now=Date.now()){
+ if(!fresh(source,now,90*M)||!Array.isArray(source.items))return [];
+ return source.items.filter(a=>a.end>now&&fresh({at:a.at??source.at},now,90*M))
+}
 function inspect(slot,data,now=Date.now()){
  const {from,to,p}=slot,wx=data.wx?.[p.id],source=data[p.uf==='PY'?'py':'br'];
- const noticeOK=fresh(source,now,90*M)&&source.ok;
- const warnings=fresh(source,now,90*M)?source.items.filter(a=>a.ids.includes(p.id)&&a.start<to&&a.end>from&&a.end>now):[];
+ const noticeOK=!!(fresh(source,now,90*M)&&source.ok&&Array.isArray(source.items));
+ const warnings=liveWarnings(source,now).filter(a=>a.ids.includes(p.id)&&a.start<to&&a.end>from);
  const warning=Math.max(0,...warnings.map(m=>m.level)), hours=[];
  let missing=false;
  for(let t=Math.floor(from/H)*H+H;t-H<to;t+=H){
   if(!fresh(wx,now,3*H)){missing=true;continue}
   let i=(t-wx.start)/H,[rain,prob,wind,code,temp]=wx.series.map(a=>a[i]);
-  if(!valid(rain)){missing=true;continue}
+  if(![rain,prob,wind,code].some(valid)){missing=true;continue}
   const total=i>=23?wx.series[0].slice(i-23,i+1):[];
   let accum=total.length===24&&total.every(valid)?Math.round(total.reduce((a,b)=>a+b,0)*10)/10:null;
   let storm=[95,96,99].includes(code);
-  if(![wind,code,accum,prob].every(valid))missing=true;
-  hours.push({t,rain,prob,wind,temp,accum,code,...risk(rain,accum,wind,prob,storm,0)})
+  const result=risk(rain,accum,wind,prob,storm,0);
+  if(![rain,wind,code,accum,prob].every(valid)){
+   missing=true;
+   if(result.score<30){result.score=null;result.reason='Cobertura insuficiente'}
+  }
+  hours.push({t,rain,prob,wind,temp,accum,code,...result})
  }
  const max=k=>{let values=hours.map(h=>h[k]).filter(valid);return values.length?Math.max(...values):null};
  const [rain,prob,wind,accum]=['rain','prob','wind','accum'].map(max);
  const worst=hours.slice().sort((a,b)=>b.score-a.score)[0];
  let calc=risk(rain,accum,wind,prob,hours.some(h=>[95,96,99].includes(h.code)),warning);
  if(!hours.length&&!warning){calc.score=null;calc.reason='Previsão indisponível'}
- if(missing&&calc.score<30&&calc.score!=null&&(!hours.length||!valid(wind)||!valid(accum)||hours.length!==Math.ceil(to/H)-Math.floor(from/H))){calc.score=null;calc.reason='Cobertura insuficiente'}
+ if(missing&&valid(calc.score)&&calc.score<30){calc.score=null;calc.reason='Cobertura insuficiente'}
  return {...slot,...calc,rain,prob,wind,accum,temp:worst?.temp??null,peak:worst?.t,hours,warnings,noticeOK,missing,at:wx?.at}
 }
 function report(day,data,now=Date.now(),shift=0){
  const rows=plan(day,now,shift).map(slot=>inspect(slot,data,now));
  const best=rows.filter(r=>valid(r.score)).sort((a,b)=>b.score-a.score)[0];
  const count=rows.filter(r=>valid(r.score)).length;
- return {rows,best,count,partial:rows.some(x=>x.missing||!valid(x.score)),score:best?.score??null}
+ const partial=rows.some(x=>x.missing||!x.noticeOK||!valid(x.score));
+ return {rows,best,count,partial,score:partial&&best?.score<30?null:best?.score??null}
+}
+// Only a complete collection can supersede earlier alerts before expiry.
+// Each retained alert keeps its own observation time across cache round trips.
+function mergeWarnings(a,b){
+ if(!valid(a?.at))return b;
+ if(!valid(b?.at))return a;
+ if(a.at>b.at||(a.at===b.at&&a.ok&&!b.ok))[a,b]=[b,a];
+ if(b.ok)return b;
+ const items=new Map();
+ for(const src of [a,b])for(const item of liveWarnings(src,b.at)){
+  const key=JSON.stringify([[...item.ids].sort(),item.title,item.level,item.start,item.end]);
+  const at=item.at??src.at;
+  if(!items.has(key)||items.get(key).at<at)items.set(key,{...item,at})
+ }
+ return {...b,ok:false,items:[...items.values()].sort((x,y)=>y.level-x.level||x.start-y.start)}
 }
 function mergeData(a,b){
  const next={wx:{...a.wx}};
  for(let p of points){let w=b.wx?.[p.id];if(w&&w.at>(next.wx[p.id]?.at||0))next.wx[p.id]=w}
- for(let k of ['br','py'])next[k]=(b[k]?.ok||b[k]?.items?.length)&&(!a[k]||b[k].at>a[k].at)?b[k]:a[k]||b[k];
+ for(let k of ['br','py'])next[k]=mergeWarnings(a[k],b[k]);
  return next
 }
 

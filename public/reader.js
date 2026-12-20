@@ -11,7 +11,7 @@ function newsCount(){
 function showNews(){
  const all=withinWeek(news);
  const stale=!fresh(news,Date.now(),100*M);
- const meta=news?('Coleta de '+date(news.at)+' às '+time(news.at)+' BRT · '+news.feeds+' de '+news.totalFeeds+' consultas concluídas.'):'Aguardando dados do agregador.';
+ const meta=news?((valid(news.at)?'Coleta de '+date(news.at)+' às '+time(news.at)+' BRT':'Sem coleta válida')+' · '+news.feeds+' de '+news.totalFeeds+' consultas concluídas.'):'Aguardando dados do agregador.';
  show('Notícias das rodovias','<p class="sub">'+meta+'</p>'+
  (news&&(!news.ok||stale)?'<div class="notice">'+(stale?'Coleta desatualizada. ':'')+(!news.ok?'Cobertura parcial das fontes. ':'')+'Confira também os boletins oficiais.</div>':'')+
  '<p style="margin:10px 0">Últimos 7 dias. Uma menção pode ser de outro trecho ou de uma ocorrência já encerrada. Desmarque os filtros para ver todas as citações.</p>'+

@@ -39,8 +39,8 @@ function openBulletin(){
  let html='<div class="headline" style="--mood:'+tones[index]+'"><div class="pig" style="'+picStyle(index)+'"></div><div><strong>'+moods[index]+'</strong><p>'+lines[index]+'</p></div></div>';
  if(index!==5){
   html+='<h3>'+legs[day].name+' · '+(day?date(r.rows[0].eta,r.rows[0].p.offset):'próximas 3 h')+'</h3>';
-  if(b)html+='<p>Maior índice meteorológico entre os pontos cobertos, <strong>'+r.score+'/100 em '+b.p.name+'</strong> ('+localRange(b)+', hora local). Principal fator · '+b.reason.toLowerCase()+'.</p>';
-  if(r.partial||r.rows.some(x=>!x.noticeOK)||incomplete)html+='<p class="note warn">Cobertura parcial · '+[r.partial?'previsões':'',r.rows.some(x=>!x.noticeOK)?'avisos oficiais':'',incomplete?'notícias':''].filter(Boolean).join(', ')+'.</p>';
+  if(b&&valid(r.score))html+='<p>Maior índice meteorológico entre os pontos cobertos, <strong>'+r.score+'/100 em '+b.p.name+'</strong> ('+localRange(b)+', hora local). Principal fator · '+b.reason.toLowerCase()+'.</p>';
+  if(r.partial||incomplete)html+='<p class="note warn">Cobertura parcial · '+[r.rows.some(x=>x.missing||!valid(x.score))?'previsões':'',r.rows.some(x=>!x.noticeOK)?'avisos oficiais':'',incomplete?'notícias':''].filter(Boolean).join(', ')+'.</p>';
   if([0,2,4].includes(day))html+='<div class="notice">MS-164 · Verifique a região de Itamarati e a ponte do rio Dourados no boletim rodoviário antes da passagem.</div>';
   html+='<button class="action" id="reportAlerts">'+icon('bell',17)+' Consultar avisos e rodovias</button>';
   html+='<h3>Notícias com referência local</h3>';

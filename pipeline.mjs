@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {roadForecast} from './estrada.mjs'
 const route=createRequire(import.meta.url)('./public/route.json')
 const code=['weather','avisos'].map(name=>readFileSync('public/'+name+'.js','utf8')).join('\n')
 const {points,forecasts,avFetch,report,mergeData}=Function('route',code+'\nreturn {points,forecasts,avFetch,report,mergeData}')(route)
@@ -29,4 +30,8 @@ data.summary=Array.from({length:6},(_,d)=>{
 console.table(data.summary)
 if(!Object.keys(data.wx).length)console.log('::warning::Previsão indisponível. O navegador tentará a consulta direta.')
 writeFileSync('public/dados.json',JSON.stringify(data))
+const car=roadForecast(data,Date.now())
+console.log('Android Auto',car.leg,car.points.length,'pontos',car.level,car.point,car.reason,'parcial',car.partial)
+if(car.partial)console.warn('::warning::Cobertura parcial ou indisponível para a central')
+writeFileSync('public/estrada.json',JSON.stringify(car))
 

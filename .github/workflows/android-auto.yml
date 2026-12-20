@@ -1,0 +1,61 @@
+name: Android Auto
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'central/android/**'
+      - '.github/workflows/android-auto.yml'
+      - 'estrada.mjs'
+      - 'test-estrada.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: android-auto-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validar contrato da central
+        run: node test-estrada.mjs
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.5.0'
+      - name: Preparar SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;36.0.0'
+      - name: Testar e compilar
+        working-directory: central/android
+        run: gradle --no-daemon testDebugUnitTest assembleDebug bundleRelease
+      - name: Conferir o pacote do carro
+        run: |
+          set -euo pipefail
+          mkdir pacotes
+          cp central/android/build/outputs/apk/debug/*.apk central/android/build/outputs/bundle/release/*.aab pacotes/
+          cp central/ANDROID-AUTO.md pacotes/
+          cd pacotes
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose ./*-debug.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print ./*-debug.apk > Manifesto.xml
+          grep -q 'androidx.car.app.category.WEATHER' Manifesto.xml
+          grep -q 'androidx.car.app.ACCESS_SURFACE' Manifesto.xml
+          grep -q 'androidx.car.app.MAP_TEMPLATES' Manifesto.xml
+          grep -q 'com.google.android.gms.car.application' Manifesto.xml
+          sha256sum *.apk *.aab | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Radar-Android-Auto
+          path: pacotes/
+          if-no-files-found: error
+          retention-days: 30
