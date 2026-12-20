@@ -47,7 +47,8 @@ async function mountMap(pick){
   let list=rows.map(r=>loc(r.p.lon,r.p.lat)),xs=list.map(l=>l[0]),ys=list.map(l=>l[1]);
   const mx=Math.max(...xs),nx=Math.min(...xs),my=Math.max(...ys),ny=Math.min(...ys);
   cos=tilt?Math.cos(.64):1;sin=tilt?Math.sin(.64):0;
-  const spare=w<540?88:128,py=h<440?145:175;
+  // Leave room on the right for the zoom buttons and the selected point's ring.
+  const spare=140,py=h<440?145:175;
   const unit=Math.max(15,Math.min((w-spare)/Math.max(mx-nx,.115),(h-py)/Math.max((my-ny)*cos,.12)));
   if(reset){cx=(mx+nx)/2;cy=(my+ny)/2;z=1}
   s=z*unit;originY=h*.52+alt(elev(cx/xstep-51.5,-19.5-cy))*sin*s;
