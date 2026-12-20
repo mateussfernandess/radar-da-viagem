@@ -35,7 +35,11 @@ jobs:
           gradle-version: '9.5.0'
       - name: Preparar SDK
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Obter boletim publicado para o teste de integração
+        run: |
+          mkdir -p central/android/src/test/resources
+          curl -fsS --max-time 15 --retry 2 'https://mateussfernandess.github.io/radar-da-viagem/estrada.json' -o central/android/src/test/resources/estrada.json
       - name: Testar e compilar
         working-directory: central/android
         run: gradle --no-daemon testDebugUnitTest assembleDebug bundleRelease

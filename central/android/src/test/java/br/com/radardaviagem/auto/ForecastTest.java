@@ -7,6 +7,17 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public class ForecastTest {
+    @Test public void publishedFeedLoadsInCar() throws Exception {
+        try (var stream = ForecastTest.class.getResourceAsStream("/estrada.json")) {
+            org.junit.Assume.assumeNotNull(stream);
+            String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            long now = System.currentTimeMillis();
+            Forecast f = Forecast.parse(json, now);
+            assertTrue(f.current(now));
+            assertTrue(f.score() == null ? f.partial() : !f.points().isEmpty());
+        }
+    }
+
     private static final long AT = 1_800_000_000_000L;
     private static final String VALID = """
         {"v":1,"at":1800000000000,"until":1800005400000,"leg":"Jataí → Ponta Porã",
