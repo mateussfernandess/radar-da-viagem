@@ -166,7 +166,7 @@ console.log('Expressões do repórter e transparência do atlas OK')
  const test=Function('document','window','navigator',js+`
   reports=legs.map((_,d)=>report(d,{wx:{}},Date.now()));
   return {cameras,forRoute,camerasAt,viewUrl,openCameras,drawCameras,cameraBrief,formatDistance,frameElement,
-   bridgeFrames,bridgeLinks,captureTime,
+   bridgeFrames,bridgeLinks,captureTime,syncBridgeLink,
    setDay:d=>{day=d},setFilter:v=>{$('camFilter').value=v;drawCameras()}}
  `)(document,window,navigator)
  assert.equal(test.cameras.length,10)
@@ -214,6 +214,15 @@ console.log('Expressões do repórter e transparência do atlas OK')
  assert.deepEqual(test.bridgeFrames(null,'bri',now),{})
  assert.equal(test.captureTime(now),'20/12/2026 às 08:00 MS')
  assert.match(test.bridgeLinks('bri').google,/-21\.48368%2C-55\.15981/)
+ window.location=new URL('https://example.com/radar/?v=1#satelite-dou')
+ window.history={replaceState(state,title,url){window.location=new URL(url,window.location)}}
+ test.syncBridgeLink('bri')
+ assert.equal(window.location.href,'https://example.com/radar/?v=1#satelite-bri')
+ test.syncBridgeLink()
+ assert.equal(window.location.href,'https://example.com/radar/?v=1')
+ window.location.hash='#cameras'
+ test.syncBridgeLink()
+ assert.equal(window.location.hash,'#cameras')
  dou.clear={...clear,center:true}
  assert.equal(test.bridgeFrames(sat,'dou',now).clear,undefined)
  dou.latest={...latest,file:'../outro.jpg'}

@@ -24,6 +24,7 @@ const channels={br:'https://avisos.inmet.gov.br/',py:'https://www.meteorologia.g
 let day=0,selected=-1,layer='risk',reports=[],drawMap=null,loading=false,failed=false,shifts=getStore('shifts',{}),data=getStore('data',{wx:{}}),news=getStore('news',null),last=0;
 let modalKey='',currentRow;
 function show(title,html,key){
+ if(modalKey==='satellite'&&key!=='satellite')syncBridgeLink();
  $('dialog').classList.toggle('sat-dialog',key==='satellite');
  $('dialog').classList.toggle('visual-dialog',key==='cameras');
  modalKey=key;$('dialogTitle').textContent=title;$('content').innerHTML=html;
@@ -33,6 +34,7 @@ $('close').onclick=()=>$('dialog').close();$('dialog').onclick=e=>{if(e.target==
 $('dialog').onclose=()=>{
  if($('dialog').open)return;
  if(modalKey==='cameras')$('content').replaceChildren();
+ if(modalKey==='satellite')syncBridgeLink();
  modalKey=''
 };
 function makeGauge(v){
@@ -197,7 +199,8 @@ function start(){
  loading=true;render();loading=false;newsCount();
  function byLink(){
   if(location.hash==='#cameras')openCameras();
-  if(/^#satelite(?:-dou|-bri)?$/.test(location.hash))openSatellite(location.hash.endsWith('-bri')?'bri':'dou')
+  if(satHash.test(location.hash))openSatellite(location.hash.endsWith('-bri')?'bri':'dou');
+  else if(modalKey==='satellite')$('dialog').close()
  }
  byLink();window.addEventListener('hashchange',byLink);
  mountMap(i=>choose(i,true)).then(fn=>{drawMap=fn;render(true)}).catch(e=>{console.error(e);$('loader').hidden=false;$('loader').textContent='Mapa indisponível. Consulte a lista de pontos.'});

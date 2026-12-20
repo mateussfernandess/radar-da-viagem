@@ -7,6 +7,15 @@ const bridgeInfo={
 const bridgeRegister='https://www.agesul.ms.gov.br/wp-content/uploads/2026/07/SRE_MS_2026_PE.pdf#page=';
 const cloudLoop='https://www.cptec.inpe.br/dsat/';
 let satData=null,satAttempt=0,satLoading=false,satPoint='dou',satWidth=2,satChoice='latest';
+const satHash=/^#satelite(?:-dou|-bri)?$/;
+function syncBridgeLink(id){
+ const {location,history}=window;
+ if(!location||!history||(!id&&!satHash.test(location.hash)))return;
+ const hash=id?'#satelite-'+id:'';
+ if(location.hash===hash)return;
+ try{history.replaceState(history.state,'',location.pathname+location.search+hash)}
+ catch{/* Browsers may restrict history writes in embedded views. */}
+}
 function validCutout(frame,id,ir,now){
  if(!frame||!Number.isSafeInteger(frame.at)||frame.at>now)return false;
  if(ir)return now-frame.at<=90*M&&frame.file===id+'-goes.png';
@@ -109,9 +118,10 @@ function openSatellite(id='dou'){
   '<div id="satPictures"></div>'+
   '<div class="sat-foot">'+link(channels.road,'Boletim BPMRv e Agesul')+'<button class="action" id="satNews"></button><button class="action" id="satAlerts">'+icon('bell',15)+' Avisos e vias</button></div>'+
   '<div id="satSources"></div>','satellite');
+ syncBridgeLink(satPoint);
  $('satTabs').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  satPoint=b.dataset.site;satChoice='latest';paintBridge()
+  satPoint=b.dataset.site;satChoice='latest';syncBridgeLink(satPoint);paintBridge()
  };
  $('satPictures').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
