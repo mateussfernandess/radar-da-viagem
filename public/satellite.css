@@ -1,0 +1,66 @@
+#layers #satOpen{color:#a7e9fa;border-left:1px solid #375162;border-radius:1px 7px 7px 1px}
+#dialog.sat-dialog{width:min(930px,96vw);max-height:93dvh;max-width:100vw}
+.sat-dialog .modalhead{padding:12px 20px}
+.sat-dialog #content{padding:16px 20px;line-height:1.42}
+#satTabs,.sat-scenes,.sat-controls>div,.sat-foot,.sat-links{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#satTabs button,.sat-scenes button,.sat-controls button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;font-weight:600;padding:8px 12px;border:1px solid #324b5f;background:#132434;font-size:.9rem;color:#bfd3e3;min-height:37px}
+#satTabs button:hover,.sat-scenes button:hover,.sat-controls button:hover{background:#213c4c}
+.sat-dialog #content [aria-pressed=true]{border-color:#478d86;color:#96ffe9;background:#15403f}
+#satInfo{font-size:.9rem;margin-top:10px;color:#e8f1ff}
+#content .sat-limit{font-size:.87rem;margin:8px 0 16px;color:#ffda94}
+#satPictures{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px}
+.sat-dateline,.sat-controls,.sat-degrees{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.sat-dateline{font-size:.82rem}
+.sat-dateline b{color:white;font-weight:600;font-size:1rem}
+.sat-timestamp,.sat-quality,#satSources{font-size:.82rem;line-height:1.48;color:#a9bfd1;margin:6px 0 9px}
+.sat-amber{color:#ffcf82}
+.sat-scenes{margin-top:9px}
+.sat-scenes button,.sat-controls button{font-size:.82rem;min-height:34px;padding:6px 10px}
+.sat-shot{position:relative;overflow:hidden;isolation:isolate;background:#08131d;aspect-ratio:1;border-radius:12px;border:1px solid #345569}
+.sat-shot img{display:block;width:100%;height:100%;transform:scale(var(--mag))}
+.sat-aim{position:absolute;left:50%;top:50%;width:30px;height:30px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #001820aa,inset 0 0 0 1px #001820aa,0 0 8px #00171899}
+.sat-aim:before,.sat-aim:after{content:"";position:absolute;top:50%;left:50%;width:46px;height:2px;transform:translate(-50%,-50%);background:linear-gradient(90deg,#fff 0 24%,transparent 24% 76%,#fff 76%);filter:drop-shadow(0 1px 1px #000)}
+.sat-aim:after{transform:translate(-50%,-50%) rotate(90deg)}
+.sat-compass,.sat-scale,.sat-width{position:absolute;color:white;background:#051724cc;border-radius:5px;font-size:.77rem;padding:4px 7px;line-height:1.25}
+.sat-compass{right:10px;top:10px;font-weight:650}
+.sat-scale{bottom:10px;left:10px;width:25%;text-align:center;border-bottom:2px solid #fff;border-radius:4px 4px 0 0}
+.sat-width{bottom:10px;right:10px}
+.sat-controls{margin:9px 0 5px;font-size:.85rem}
+.sat-ramp{height:8px;background:linear-gradient(90deg,#162435,#758da1 26%,#cde1e6 43.5%,#41d5d2 61%,#ffd15a 74%,#f0644d 87%,#b857ce);border:1px solid #405566;border-radius:6px;margin-top:12px}
+.sat-degrees{font-size:.73rem;color:#c7d9e4;margin-top:4px}
+.sat-links{margin-top:12px}
+.sat-links a,.sat-foot a{border:1px solid #34566b;border-radius:8px;text-decoration:none;padding:8px 10px;font-size:.83rem}
+.sat-links a:hover,.sat-foot a:hover{background:#1b3943}
+.sat-foot{padding:13px 0 5px;border-top:1px solid var(--line);gap:14px}
+#satSources{margin-bottom:0}
+#satSources a{color:#b3d3e4}
+.sat-missing{display:grid;place-items:center;font-size:.94rem;color:#b0cddd;padding:22px 16px;background:#0b1923;min-height:165px;border:1px dashed #3d5569;border-radius:12px}
+@media(min-width:901px) and (max-width:1020px),(min-width:601px) and (max-width:670px){
+ #layers button{padding-inline:7px}
+}
+@media(max-width:720px){
+ #dialog.sat-dialog{width:min(100vw,558px);border-radius:14px;max-height:calc(95dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+ .sat-dialog #content{padding:12px 14px 16px}
+ .sat-dialog .modalhead{padding:9px 14px}
+ #satPictures{grid-template-columns:minmax(0,1fr);gap:15px}
+ #satTabs button{flex:1;min-height:42px;font-size:.88rem;padding:7px 5px}
+ .sat-scenes button{flex:1;font-size:.79rem;min-height:39px;padding:5px}
+ .sat-controls button{min-height:39px}
+ .sat-timestamp,.sat-quality{font-size:.8rem}
+ .sat-foot{gap:7px}
+ #satInfo{font-size:.83rem}
+ #content .sat-limit{font-size:.81rem;margin:6px 0 12px}
+ .sat-sky{border-top:1px solid #334759;padding-top:14px}
+}
+@media(max-width:470px){
+ #layers button{font-size:.79rem;padding-inline:6px}
+ #layers button[data-layer=cameras] span{display:none}
+}
+@media(max-width:405px){
+ #layers button{font-size:.76rem;padding-inline:5px}
+ #layers #satOpen span{display:none}
+}
+@media(max-width:365px){
+ #layers button{font-size:.71rem;padding-inline:3px}
+ #satTabs svg{display:none}
+}

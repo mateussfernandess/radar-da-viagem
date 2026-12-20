@@ -6,6 +6,13 @@ De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação
 
 ## Leitura
 
+**Satélite** abre a [ponte do Rio Dourados](https://mateussfernandess.github.io/radar-da-viagem/#satelite-dou) ou a [ponte do Rio Brilhante](https://mateussfernandess.github.io/radar-da-viagem/#satelite-bri). O centro segue o [cadastro da Agesul, páginas 132 e 133](https://www.agesul.ms.gov.br/wp-content/uploads/2026/07/SRE_MS_2026_PE.pdf#page=132). A escala pode ser alterada entre 1, 2 e 4 km de lado. Os horários das imagens são de MS e independem da aba de previsão.
+
+- [Sentinel-2 L2A, Earth Search e AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/). Contains modified Copernicus Sentinel data 2026. Recorte em cores naturais de 4 km, resolução de 10 m. O coletor procura a passagem utilizável mais recente e uma referência anterior se a mais recente estiver obstruída. A referência exige no máximo 25% de nuvens e sombras no recorte e nenhuma dessas classes nos 200 m centrais. A classificação SCL é automática e pode errar. A busca considera até 150 dias, limitada pelo tempo e pela cobertura disponíveis. As consultas bem-sucedidas podem ser reaproveitadas por seis horas, mantendo a data de aquisição.
+- [NOAA GOES-19, ABI C13](https://registry.opendata.aws/noaa-goes/). Recorte regional de 200 km, norte da grade UTM para cima. A escala de cor representa temperatura de brilho. A rotina busca a varredura recente em cada publicação e omite imagens com mais de 90 minutos. A data do início da varredura não é o horário da publicação.
+
+Os produtos são independentes das câmeras e do índice. Não medem água na pista nem confirmam o estado da estrutura. O link do Google Maps oferece contexto geográfico com imagens de outra época. A etapa de satélite é opcional e tem tempo limitado para preservar a atualização dos avisos.
+
 Abra o [mosaico de câmeras](https://mateussfernandess.github.io/radar-da-viagem/#cameras) pelo rodapé. A camada **Câmeras** do mapa agrupa os pontos de observação por cidade de referência. Selecione a data para filtrar o trecho ou uma cidade para abrir seus visores. As duas pontes têm atalhos para boletins e notícias, sem cobertura visual confirmada.
 
 São dez referências em seis grupos. Seis visores mostram imagens e histórico de 24 horas pelo [Windy](https://embed.windy.com/config/webcam), dois usam a incorporação do [OpenCCTV](https://opencctv.org/terms) e dois dão acesso aos vídeos do [FiberCam](https://www.fibernetms.com.br/servicos/fibercam). Em Campo Grande, o panorama do Bahamas também tem link para o [Clima ao Vivo](https://www.climaaovivo.com.br/ms/campo-grande). Os vídeos externos abrem na fonte. Os visores carregam sob demanda e são removidos ao fechar. Não há cópia de fotos no repositório.

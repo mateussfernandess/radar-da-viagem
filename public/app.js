@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id),fmt=n=>valid(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1}):'–';
 const esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const paths={
+ sat:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 1v6m0 10v6M1 12h6m10 0h6M12 12h.01',
  camera:'M3 6.5h4L9 4h6l2 2.5h4c1 0 1.5.7 1.5 1.5v10c0 1-.5 1.5-1.5 1.5H3c-1 0-1.5-.5-1.5-1.5V8C1.5 7 2 6.5 3 6.5Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M19 9h.1',
  out:'M14 4h6v6m0-6L10 14M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
  refresh:'M20 10a8 8 0 1 0-1 6 M20 4v6h-6',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.1',
@@ -23,6 +24,7 @@ const channels={br:'https://avisos.inmet.gov.br/',py:'https://www.meteorologia.g
 let day=0,selected=-1,layer='risk',reports=[],drawMap=null,loading=false,failed=false,shifts=getStore('shifts',{}),data=getStore('data',{wx:{}}),news=getStore('news',null),last=0;
 let modalKey='',currentRow;
 function show(title,html,key){
+ $('dialog').classList.toggle('sat-dialog',key==='satellite');
  $('dialog').classList.toggle('visual-dialog',key==='cameras');
  modalKey=key;$('dialogTitle').textContent=title;$('content').innerHTML=html;
  if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
@@ -68,7 +70,12 @@ $('stations').onclick=e=>{
  const cam=e.target.closest('[data-hub]');if(cam)return openCameras(cam.dataset.hub);
  const b=e.target.closest('.row');if(b)choose(+b.dataset.i,true)
 };
-$('layers').onclick=e=>{let b=e.target.closest('button');if(!b)return;layer=b.dataset.layer;[...$('layers').children].forEach(el=>el.setAttribute('aria-pressed',el===b));render()};
+$('layers').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='satOpen')return openSatellite(bridgeRoads[currentRow?.p.id]?currentRow.p.id:'dou');
+ layer=b.dataset.layer;
+ $('layers').querySelectorAll('[data-layer]').forEach(el=>el.setAttribute('aria-pressed',el===b));render()
+};
 function status(now){
  const stamps=points.map(p=>data.wx?.[p.id]?.at).filter(valid),latest=stamps.length?Math.max(...stamps):null;
  const ok=latest&&now-latest<=3*H,stale=!ok||now-latest>65*M;
@@ -107,6 +114,7 @@ function render(reset=false){
  $('stations').querySelector('.list').scrollTop=scroll;
  updateReporter();
  if(modalKey==='cameras')updateCameraWeather();
+ if(modalKey==='satellite')tickBridges();
  if(drawMap)drawMap(r.rows,day,focus,layer,reset)
 }
 function detail(r){
@@ -125,8 +133,9 @@ function detail(r){
   $('related').onclick=()=>openRoad(road)
  }
  if(camerasAt(r.p.id).length||bridgeRoads[r.p.id]){
-  $('content').insertAdjacentHTML('afterbegin','<button class="action" id="cameraHere">'+icon('camera',16)+(bridgeRoads[r.p.id]?'Sem câmera na ponte · ver boletins':'Ver câmeras da cidade')+'</button>');
-  $('cameraHere').onclick=()=>openCameras(r.p.id)
+  const bridge=bridgeRoads[r.p.id];
+  $('content').insertAdjacentHTML('afterbegin','<button class="action" id="cameraHere">'+icon(bridge?'sat':'camera',16)+(bridge?'Ver a ponte por satélite':'Ver câmeras da cidade')+'</button>');
+  $('cameraHere').onclick=()=>bridge?openSatellite(r.p.id):openCameras(r.p.id)
  }
 }
 function adjust(){
@@ -186,8 +195,11 @@ async function refresh(force=false){
 $('refresh').onclick=()=>refresh(true);
 function start(){
  loading=true;render();loading=false;newsCount();
- if(location.hash==='#cameras')openCameras();
- window.addEventListener('hashchange',()=>{if(location.hash==='#cameras')openCameras()});
+ function byLink(){
+  if(location.hash==='#cameras')openCameras();
+  if(/^#satelite(?:-dou|-bri)?$/.test(location.hash))openSatellite(location.hash.endsWith('-bri')?'bri':'dou')
+ }
+ byLink();window.addEventListener('hashchange',byLink);
  mountMap(i=>choose(i,true)).then(fn=>{drawMap=fn;render(true)}).catch(e=>{console.error(e);$('loader').hidden=false;$('loader').textContent='Mapa indisponível. Consulte a lista de pontos.'});
  refresh();setInterval(()=>{if(!document.hidden){if(Date.now()-last>595000)refresh();else render()}},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(Date.now()-last>300000)refresh()}});

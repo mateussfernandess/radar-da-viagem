@@ -180,12 +180,12 @@ async function mountMap(pick){
    const node=document.createElement('button'),name=document.createElement('span');
    node.className='marker '+(n?'camera-pin':'bridge-pin');
    node.style.setProperty('--tone',cameraTone(r));
-   node.innerHTML=n?icon('camera',16):icon('alert',15);
+   node.innerHTML=n?icon('camera',16):icon('sat',16);
    name.textContent=bridge(r)?r.p.name.replace('Ponte do rio','Rio'):r.p.name;node.append(name);
    if(n>1){const number=document.createElement('b');number.textContent=n;node.append(number)}
-   node.title=r.p.name+' · '+(n?n+(n===1?' câmera':' câmeras'):'Sem câmera na ponte · Consultar boletins');
+   node.title=r.p.name+' · '+(n?n+(n===1?' câmera':' câmeras'):'Satélite e boletins · sem câmera na ponte');
    node.setAttribute('aria-label',node.title);node.setAttribute('aria-haspopup','dialog');
-   node.onclick=()=>openCameras(r.p.id);pins.append(node);
+   node.onclick=()=>bridge(r)?openSatellite(r.p.id):openCameras(r.p.id);pins.append(node);
    markers.push({node,r,priority:n?10:8})
   }
   $('legend').innerHTML='<button id="mapCameras" aria-haspopup="dialog">'+icon('camera',17)+' Todas do trecho <b>'+total+'</b></button>';
@@ -231,7 +231,7 @@ async function mountMap(pick){
   if(drag&&!drag.moved){
    const rect=ink.getBoundingClientRect();let nearest,dist=18;
    for(const r of dots){let [x,y]=screen(r.p.lon,r.p.lat),d=Math.hypot(e.clientX-rect.left-x,e.clientY-rect.top-y);if(d<dist){nearest=r;dist=d}}
-   if(nearest)layer==='cameras'?openCameras(nearest.p.id):pick(nearest.ix)
+   if(nearest)layer==='cameras'?(bridge(nearest)?openSatellite(nearest.p.id):openCameras(nearest.p.id)):pick(nearest.ix)
   }
   drag=null
  };

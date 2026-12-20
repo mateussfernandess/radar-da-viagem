@@ -19,6 +19,7 @@ BUCKETS = ('e84-earth-search-sentinel-data', 'sentinel-cogs')
 NOW = int(time()*1000)
 EARTH = 'https://earth-search.aws.element84.com/v1'
 LIMIT = 58
+LOOKBACK = 150  # keep searching for a reference if the wet season hides a crossing
 
 
 def get(url, cap=4_000_000):
@@ -43,15 +44,15 @@ def list_scenes(point, collection):
     lon, lat = point
     def iso(t):
         return datetime.fromtimestamp(t/1000, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    query = urlencode(dict(collections=collection, limit=60,
+    query = urlencode(dict(collections=collection, limit=86,
                            bbox=','.join(map(str,[lon-.0002,lat-.0002,lon+.0002,lat+.0002])),
-                           datetime=iso(NOW-60*DAY)+'/'+iso(NOW)))
+                           datetime=iso(NOW-LOOKBACK*DAY)+'/'+iso(NOW)))
     items = json.loads(get(EARTH+'/search?'+query, 10_000_000))['features']
     scenes = []
     for f in items:
         try:
             at = int(datetime.fromisoformat(f['properties']['datetime'].replace('Z','+00:00')).timestamp()*1000)
-            if NOW-60*DAY < at <= NOW and f['collection']==collection:
+            if NOW-LOOKBACK*DAY < at <= NOW and f['collection']==collection:
                 scenes.append((at,f['id'],object_url(f['assets']['visual']['href']),object_url(f['assets']['scl']['href'])))
         except (KeyError, ValueError, TypeError):
             continue
@@ -98,7 +99,7 @@ def optical(site, point, deadline):
         days = set()
         failures = 0
         for at, key, visual, labels in scenes:
-            if monotonic() > deadline or len(days)>=13 or failures>=4:
+            if monotonic() > deadline or len(days)>=39 or failures>=4:
                 break
             if at//DAY in days:
                 continue
@@ -140,7 +141,7 @@ def previous(site):
     old = {}
     for kind in ('latest','clear'):
         frame = rec.get(kind)
-        if not frame or not NOW-60*DAY <= frame['at'] <= NOW:
+        if not frame or not NOW-LOOKBACK*DAY <= frame['at'] <= NOW:
             continue
         name = frame['file']
         if name != f"{site}-{int(frame['at'])}.jpg":
@@ -151,14 +152,14 @@ def previous(site):
                 continue
             (OUT/name).write_bytes(raw)
         old[kind] = frame
-    if 'latest' in old and 'checked' in rec and 0<=NOW-rec['checked']<DAY:
+    if 'latest' in old and 'checked' in rec and 0<=NOW-rec['checked']<DAY and rec.get('lookback')==LOOKBACK:
         old['checked']=rec['checked']
     return old
 
 
 def acquire():
     OUT.mkdir(exist_ok=True)
-    records={key:{'point':p} for key,p in SITES.items()}
+    records={key:{'point':p,'lookback':LOOKBACK} for key,p in SITES.items()}
     def save():
         temp=OUT/'bridges.tmp'
         temp.write_text(json.dumps({'v':1,'sites':records},separators=(',',':')),encoding='utf-8')

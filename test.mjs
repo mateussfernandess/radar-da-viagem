@@ -166,6 +166,7 @@ console.log('Expressões do repórter e transparência do atlas OK')
  const test=Function('document','window','navigator',js+`
   reports=legs.map((_,d)=>report(d,{wx:{}},Date.now()));
   return {cameras,forRoute,camerasAt,viewUrl,openCameras,drawCameras,cameraBrief,formatDistance,frameElement,
+   bridgeFrames,bridgeLinks,captureTime,
    setDay:d=>{day=d},setFilter:v=>{$('camFilter').value=v;drawCameras()}}
  `)(document,window,navigator)
  assert.equal(test.cameras.length,10)
@@ -200,4 +201,22 @@ console.log('Expressões do repórter e transparência do atlas OK')
  $('dialog').onclose()
  assert.equal($('content').innerHTML,'')
  console.log('Mosaico, visores, ausência de imagem nas pontes e seleção nas seis abas OK')
+ const latest={at:now-H,file:'dou-'+(now-H)+'.jpg',obscured:38,center:true}
+ const clear={at:now-96*H,file:'dou-'+(now-96*H)+'.jpg',obscured:1,center:false}
+ const goes={at:now-80*60000,file:'dou-goes.png'}
+ const dou={point:[-55.51122,-22.11311],latest,clear,goes}
+ const sat={v:1,sites:{dou,bri:dou}}
+ assert.deepEqual(test.bridgeFrames(sat,'dou',now),{latest,clear,goes})
+ assert.deepEqual(test.bridgeFrames(sat,'bri',now),{})
+ assert.equal(test.bridgeFrames(sat,'dou',now+11*60000).goes,undefined)
+ assert.equal(test.bridgeFrames(sat,'dou',now-2*H).latest,undefined)
+ assert.equal(test.bridgeFrames(sat,'dou',now+151*24*H).clear,undefined)
+ assert.deepEqual(test.bridgeFrames(null,'bri',now),{})
+ assert.equal(test.captureTime(now),'20/12/2026 às 08:00 MS')
+ assert.match(test.bridgeLinks('bri').google,/-21\.48368%2C-55\.15981/)
+ dou.clear={...clear,center:true}
+ assert.equal(test.bridgeFrames(sat,'dou',now).clear,undefined)
+ dou.latest={...latest,file:'../outro.jpg'}
+ assert.equal(test.bridgeFrames(sat,'dou',now).latest,undefined)
+ console.log('Pontes, datas locais, filtro de nuvens e expiração do infravermelho OK')
 }

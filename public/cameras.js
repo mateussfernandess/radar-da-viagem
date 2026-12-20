@@ -46,7 +46,7 @@ function cameraBrief(rows){
  if(rain?.rain>0)parts.push('O modelo prevê até '+fmt(rain.rain)+' mm em uma hora em '+rain.p.name+'.');
  if(low&&low.visibility<5000)parts.push('Visibilidade estimada de '+formatDistance(low.visibility)+' em '+low.p.name+'.');
  if(!parts.length)parts.push(rain?'Confira o céu e o movimento nas vias urbanas.':'Previsão parcial ou indisponível nos locais com câmera.');
- if(bridgePoints(rows).length)parts.push('As pontes dos rios Brilhante e Dourados não têm imagem confirmada.');
+ if(bridgePoints(rows).length)parts.push('As pontes dos rios Brilhante e Dourados não têm câmera de pista confirmada.');
  return 'Próximas 3 h · '+parts.join(' ')
 }
 function formatDistance(m){
@@ -82,7 +82,7 @@ function cameraCard(cam){
 function crossing(r){
  const road=bridgeRoads[r.p.id],km=r.p.id==='bri'?'156,4':'65,2';
  return '<section class="cam-crossing"><div>'+icon('alert',17)+'<strong>'+r.p.name+'</strong></div><p>'+road+' · km '+km+' · Sem câmera confirmada</p>'+
- '<div data-weather="'+r.p.id+'" class="cam-weather">'+stationWeather(r.p.id)+'</div><button class="action" data-news="'+road+'">'+icon('news',15)+' Notícias da '+road+'</button></section>'
+ '<div data-weather="'+r.p.id+'" class="cam-weather">'+stationWeather(r.p.id)+'</div><button class="action" data-satellite="'+r.p.id+'">'+icon('sat',16)+' Ver por satélite</button><button class="action" data-news="'+road+'">'+icon('news',15)+' Notícias da '+road+'</button></section>'
 }
 function roadSummary(rows){
  const ids=new Set(rows.map(r=>r.p.id));
@@ -124,7 +124,7 @@ function drawCameras(){
  $('camGrid').classList.toggle('cam-pair',list.length<3);
  $('camGrid').innerHTML=list.map(cameraCard).join('');
  viewerLoadedAt=Date.now();
- $('camCrossings').innerHTML=bridges.length?'<h3>Pontes sem imagem</h3><div>'+bridges.map(crossing).join('')+'</div>':'';
+ $('camCrossings').innerHTML=bridges.length?'<h3>Pontes sem câmera de pista</h3><div>'+bridges.map(crossing).join('')+'</div>':'';
  $('camCredits').hidden=!list.some(c=>c.windy);
  $('camReload').disabled=!list.some(viewUrl);
  $('camHint').hidden=!list.length;
@@ -150,6 +150,7 @@ function openCameras(id){
  $('camContext').onclick=$('camGrid').onclick=$('camCrossings').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cmd==='alerts')alerts();
+  if(b.dataset.satellite)openSatellite(b.dataset.satellite);
   if(b.dataset.news)openRoad(b.dataset.news)
  };
  drawCameras()
