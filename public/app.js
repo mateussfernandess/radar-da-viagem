@@ -199,7 +199,8 @@ function start(){
  loading=true;render();loading=false;newsCount();
  function byLink(){
   if(location.hash==='#cameras')openCameras();
-  if(satHash.test(location.hash))openSatellite(location.hash.endsWith('-bri')?'bri':'dou');
+  const match=satHash.exec(location.hash);
+  if(match)openSatellite(match[1],match[2]);
   else if(modalKey==='satellite')$('dialog').close()
  }
  byLink();window.addEventListener('hashchange',byLink);

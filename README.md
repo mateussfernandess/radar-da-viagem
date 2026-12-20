@@ -40,6 +40,19 @@ Para validar em Node.js 22 ou superior, execute `node test.mjs` e `node test-new
 
 ## Fontes
 
+### Imagens das pontes
+
+O botão Satélite abre os recortes centrados nas pontes do Rio Dourados (MS-164) e do Rio Brilhante (MS-162). A imagem do GOES-19 é regional. As quatro camadas de solo têm datas e resoluções independentes. Nenhuma delas entra no índice de risco ou atesta a situação da pista.
+
+- Foto usa dados modificados do Sentinel-2 do Copernicus, com máscara local de nuvens e sombras. O recorte tem 4 km de lado.
+- Brasil usa o arquivo histórico [CBERS-4A/WPM do INPE](https://data.inpe.br/dados/cbers-4a/), banda pancromática de 2 m, janela de 500 m e contraste ajustado. Os recortes do [INPE](https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L4-DN-1) usam [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os recortes de [CBERS on AWS](https://registry.opendata.aws/cbers/) são distribuídos sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). A imagem pode ser de anos anteriores. O [INPE anunciou mudança na autenticação](https://data.inpe.br/autenticacao-big-bdc/) para depois de 04/01/2027.
+- Radar compara passagens da mesma órbita e satélite [Sentinel-1 RTC](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) via Microsoft Planetary Computer, processadas pela Catalyst, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Recorte VV em grade de 10 m, filtro de mediana 3 × 3 e contraste fixo de −18 a 0 dB. Uma área escura pode ter várias causas. Contains modified Copernicus Sentinel data 2026.
+- Cheias usa [Copernicus EMS GFM](https://stac.eodc.eu/api/v1/collections/GFM), com a máscara de exclusão, a referência mensal e a classificação de inundação do mesmo item. A grade de 20 m é reamostrada por vizinho mais próximo. A área avaliada é a fração de pixels válidos no quadro de 4 × 4 km, mesmo ao ampliar. Células excluídas e sem dados são distintas. Contains modified Copernicus Emergency Management Service information 2026.
+
+O processamento adicional publica satellite/detail.json e pequenos recortes. O serviço tenta renovar o catálogo de radar a cada quatro horas e o arquivo do INPE diariamente, preservando a data de aquisição. O mapa de cheias expira em 40 dias e as imagens de radar em 45 dias. A indisponibilidade de uma camada não bloqueia a publicação meteorológica.
+
+### Meteorologia e cartografia
+
 [Open-Meteo](https://open-meteo.com/en/docs) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) com transformação em índices e agregações. [INMET](https://avisos.inmet.gov.br/) e [DMH](https://www.meteorologia.gov.py/avisos/). Google Notícias, Campo Grande News, Ponta Porã Informa e g1. As matérias continuam nos sites de origem.
 
 [DNIT, SNV 202604A](https://www.gov.br/dnit/pt-br/assuntos/atlas-e-mapas/pnv-e-snv) via [snv-geojson](https://github.com/lucaasmeiraf/snv-geojson), [Natural Earth](https://www.naturalearthdata.com/) e [© colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright). Relevo de Jonathan de Ferranti, Viewfinder Panoramas, via [Jaanga Terrain](https://github.com/jaanga/terrain), reamostrado e exagerado em altura. Créditos e processamento em [terrain.json](public/terrain.json). Renderização em [Three.js r160](public/three-LICENSE.txt).

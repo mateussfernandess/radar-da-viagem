@@ -52,6 +52,13 @@ jobs:
           python -m pip install --only-binary=:all: --retries 1 --timeout 12 -q 'numpy>=2,<3' 'rasterio>=1.4,<2' 'Pillow>=12,<14' 'netCDF4>=1.7,<2' 'pyproj>=3.7,<4'
           python -B goes_bridge.py --test
           timeout -k 2s 120s python -uB satellite.py
+      - name: Conferir imagens brasileiras, radar e cobertura do mapa de cheias
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          source "$RUNNER_TEMP/sat/bin/activate"
+          python -B -c 'import inpe, sar, gfm; inpe.test(); sar.test(); gfm.test()'
+          timeout -k 2s 140s python -uB detail.py
       - uses: actions/upload-pages-artifact@v4
         id: pacote
         if: hashFiles('public/index.html') != ''

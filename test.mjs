@@ -166,7 +166,8 @@ console.log('Expressões do repórter e transparência do atlas OK')
  const test=Function('document','window','navigator',js+`
   reports=legs.map((_,d)=>report(d,{wx:{}},Date.now()));
   return {cameras,forRoute,camerasAt,viewUrl,openCameras,drawCameras,cameraBrief,formatDistance,frameElement,
-   bridgeFrames,bridgeLinks,captureTime,syncBridgeLink,
+   bridgeFrames,bridgeLinks,captureTime,syncBridgeLink,detailFrames,satHash,
+   renderLayer:(mode,extra,choice='latest')=>{satLayer=mode;satChoice=choice;return groundHtml({},extra)},
    setDay:d=>{day=d},setFilter:v=>{$('camFilter').value=v;drawCameras()}}
  `)(document,window,navigator)
  assert.equal(test.cameras.length,10)
@@ -223,6 +224,26 @@ console.log('Expressões do repórter e transparência do atlas OK')
  window.location.hash='#cameras'
  test.syncBridgeLink()
  assert.equal(window.location.hash,'#cameras')
+ test.syncBridgeLink('bri','sar')
+ assert.deepEqual(test.satHash.exec(window.location.hash).slice(1),['bri','sar'])
+ assert.equal(test.satHash.test('#satelite-dou-undefined'),false)
+ const radarShot=(at)=>({at,orbit:89,file:'dou-sar-'+at+'.jpg'})
+ const more={point:dou.point,sar:radarShot(now-H),prior:radarShot(now-289*H),
+   inpe:{at:now-2500*H,mode:'pan',file:'dou-inpe-'+(now-2500*H)+'.jpg'},
+   gfm:{at:now-H,coverage:18.9,excluded:81.1,file:'dou-gfm-'+(now-H)+'.png'}}
+ const details={v:1,sites:{dou:more,bri:more}}
+ assert.deepEqual(test.detailFrames(details,'bri',now),{})
+ const layers=test.detailFrames(details,'dou',now)
+ assert.equal(Object.keys(layers).length,4)
+ assert.match(test.renderLayer('gfm',layers),/18,9%/)
+ assert.match(test.renderLayer('inpe',layers),/Referência histórica/)
+ assert.match(test.renderLayer('sar',layers,'prior'),new RegExp(more.prior.file))
+ assert.match(test.renderLayer('sar',{}),/Sem recorte disponível/)
+ assert.deepEqual(Object.keys(test.detailFrames(details,'dou',now+46*24*H)),['inpe'])
+ more.prior.orbit=88
+ more.gfm.coverage=98
+ more.inpe.file='../fora.jpg'
+ assert.deepEqual(Object.keys(test.detailFrames(details,'dou',now)),['sar'])
  dou.clear={...clear,center:true}
  assert.equal(test.bridgeFrames(sat,'dou',now).clear,undefined)
  dou.latest={...latest,file:'../outro.jpg'}
