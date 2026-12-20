@@ -2,11 +2,16 @@ name: Radar meteorológico
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'central/**'
+      - '.github/workflows/android-auto.yml'
+      - 'README.md'
   workflow_dispatch:
   schedule:
     - cron: '13,43 * * * *'
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -39,9 +44,26 @@ jobs:
           NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json
         run: node news.mjs
       - uses: actions/upload-pages-artifact@v4
+        id: pacote
         if: hashFiles('public/index.html') != ''
         with:
           path: public
+      - name: Aguardar confirmação do pacote no GitHub
+        if: steps.pacote.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_ID: ${{ steps.pacote.outputs.artifact_id }}
+        run: |
+          for delay in 2 3 5 8 13 21; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              | jq -e --arg id "$PACKAGE_ID" 'any(.artifacts[]; .name == "github-pages" and .expired == false and ($id == "" or (.id|tostring) == $id))' >/dev/null; then
+              echo "Pacote disponível para publicação"
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "::error::O pacote ainda não está disponível no catálogo. A versão anterior permanece no ar."
+          exit 1
       - id: deployment
         if: hashFiles('public/index.html') != ''
         uses: actions/deploy-pages@v4
