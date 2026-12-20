@@ -43,6 +43,15 @@ jobs:
         env:
           NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json
         run: node news.mjs
+      - name: Recortar imagens das pontes sem bloquear os avisos
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sat"
+          source "$RUNNER_TEMP/sat/bin/activate"
+          python -m pip install --only-binary=:all: --retries 1 --timeout 12 -q 'numpy>=2,<3' 'rasterio>=1.4,<2' 'Pillow>=12,<14' 'netCDF4>=1.7,<2' 'pyproj>=3.7,<4'
+          python -B goes_bridge.py --test
+          timeout -k 2s 120s python -uB satellite.py
       - uses: actions/upload-pages-artifact@v4
         id: pacote
         if: hashFiles('public/index.html') != ''
