@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const route=JSON.parse(readFileSync('public/route.json'))
+const code=['weather','avisos'].map(n=>readFileSync('public/'+n+'.js','utf8')).join('\n')
+const {points,plan,report,inspect,risk,time,date,normalizeForecast,avBr,avCap,mergeData}=Function('route',code+'\nreturn {points,plan,report,inspect,risk,time,date,normalizeForecast,avBr,avCap,mergeData}')(route)
+const H=3600000,now=Date.parse('2026-12-20T12:00:00Z')
+assert.equal(points.length,20)
+assert.equal(plan(1)[0].eta,Date.parse('2026-12-28T11:00:00Z'))
+assert.equal(plan(2).find(r=>r.p.id==='cha').eta,Date.parse('2026-12-29T13:30:00Z'))
+assert.equal(plan(4).at(-1).p.id,'cgr')
+assert.equal(plan(4)[0].eta,Date.parse('2026-12-31T10:00:00Z'))
+assert.equal(plan(4).at(-1).eta,Date.parse('2026-12-31T15:00:00Z'))
+assert.equal(plan(5)[0].p.id,'cgr')
+assert.equal(plan(5,now,90)[0].eta,Date.parse('2027-01-01T13:30:00Z'))
+assert.equal(date(plan(5).at(-1).eta),'02/01')
+for(let d=1;d<=5;d++)plan(d).forEach((q,i,l)=>assert.ok(!i||q.eta>l[i-1].eta))
+const s=plan(0,now)[0], arr=(v)=>Array(460).fill(v)
+let wx={at:now,start:now-48*H,series:[arr(0),arr(0),arr(6),arr(0),arr(23)]},data={wx:{bsb:wx}}
+assert.equal(report(0,{},now).score,null)
+assert.equal(report(0,data,now).partial,true)
+assert.equal(inspect(s,data,now).hours.length,3)
+assert.equal(inspect(s,data,now).score,2)
+wx.series[0][49]=20
+assert.equal(inspect(s,data,now).score,80)
+wx.series[0][49]=null
+assert.equal(inspect(s,data,now).score,null)
+wx.series[0][49]=0
+assert.equal(inspect(s,data,now+4*H).score,null)
+assert.equal(risk(1,82,0,40,false,0).score,81)
+assert.equal(risk(1,0,0,0,true,0).score,65)
+data.br={at:now,ok:true,items:[{ids:['bsb'],start:now-H,end:now+H,level:3}]}
+assert.equal(inspect(s,data,now).score,95)
+assert.equal(inspect(s,data,now+H).score,2)
+assert.equal(inspect(plan(1)[0],data,now).score,2)
+assert.equal(inspect(plan(0,now)[1],data,now).score,null)
+assert.throws(()=>normalizeForecast([],points,now))
+assert.equal(mergeData(data,{wx:{bsb:{at:now-1}}}).wx.bsb.at,now)
+const a=avBr({hoje:[{id_aviso:101,descricao:'Chuvas intensas',data_inicio:'2026-12-20',hora_inicio:'08:00',data_fim:'2026-12-20',hora_fim:'11:00',geocodes:'5300108,5006606',severidade:'Perigo'}]},points,now)
+assert.deepEqual(a.items[0].ids,['bsb','ita','pon'])
+assert.equal(a.items[0].level,2)
+assert.equal(a.items[0].end,now+2*H)
+assert.equal(readFileSync('public/terrain.bin').length,609*481*2)
+console.log('Roteiro, fusos, virada do ano, avisos, cobertura, risco e terreno OK')

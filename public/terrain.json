@@ -1,0 +1,23 @@
+{
+  "file": "terrain.bin",
+  "width": 609,
+  "height": 481,
+  "north": -12,
+  "south": -27,
+  "west": -61,
+  "east": -42,
+  "crs": "EPSG:4326",
+  "spacingDegrees": 0.03125,
+  "sample": "Amostras nos limites inclusivos. x = (longitude + 61) × 32, y = (−12 − latitude) × 32. Ler a posição y × 609 + x.",
+  "format": "uint16 little endian, row-major, west to east and north to south",
+  "units": "m",
+  "min": 0,
+  "max": 2359,
+  "credit": "Jonathan de Ferranti, Viewfinder Panoramas · Jaanga Terrain © 2014 Jaanga authors (MIT)",
+  "source": "https://www.viewfinderpanoramas.org/dem3.html",
+  "tiles": "https://github.com/jaanga/terrain",
+  "processing": "Mosaico em Web Mercator (zoom 6, x 21–24, y 34–36) reamostrado em coordenadas geográficas com média de 4 subamostras bilineares. Escala original de 8 bits, aproximadamente 35 m por unidade de tom. Valores até o nível do mar arredondados para 0.",
+  "usage": "Relevo regional aproximado para visualização. Não serve para identificação de áreas alagadas ou para navegação.",
+  "documentation": "https://github.com/jaanga/terrain/blob/gh-pages/technics.md",
+  "license": "MIT License\n\nCopyright (c) 2014 Jaanga authors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+}
