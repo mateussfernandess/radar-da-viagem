@@ -5,7 +5,8 @@ const relevant=/interdi|bloque|acident|colis|batid|capot|ponte|alag|inund|desvi|
 function newsCount(){
  const n=withinWeek(news).filter(x=>x.local).length;
  $('newsQty').textContent=n>99?'99+':n||'';$('newsQty').hidden=!n;
- $('openNews').title=n+' matérias com referência local nos últimos sete dias'
+ $('openNews').title=n+' matérias com referência local nos últimos sete dias';
+ if(reports.length)updateReporter();
 }
 function showNews(){
  const all=withinWeek(news);

@@ -121,6 +121,8 @@ async function mountMap(pick){
  }
  function place(coords){
   const coll=[],order=[...markers].sort((a,b)=>b.priority-a.priority);
+  const mascot=$('reporter');
+  if(!mascot.hidden)coll.push([mascot.offsetLeft,mascot.offsetTop,mascot.offsetLeft+mascot.offsetWidth,mascot.offsetTop+mascot.offsetHeight]);
   for(let {node,r,priority} of order){
     let [x,y]=coords[r.p.idx];node.hidden=true;
     if(x<-1||x>w||y<0||y>h)continue;

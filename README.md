@@ -1,10 +1,12 @@
-# Radar da Viagem
+# Expedição Leitões 26/27
 
 [Ver o mapa interativo](https://mateussfernandess.github.io/radar-da-viagem/) · [Conferir coletas e publicações](https://github.com/mateussfernandess/radar-da-viagem/actions)
 
 De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação combina previsão horária, avisos de chuva e vento e notícias sobre rodovias do corredor. Os horários de passagem são estimativas. A saída em 01/01 é ajustável e começa em 08h de Mato Grosso do Sul.
 
 ## Leitura
+
+Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage ao pior índice da aba, mesmo ao consultar um ponto específico. Fica atento em previsões distantes e ao detectar relatos recentes de possíveis impactos ou cobertura parcial. Ele não estima a chance de concluir a viagem. Na MS-162 e MS-164 o painel usa também as posições das pontes sobre os rios Brilhante e Dourados do cadastro da Agesul. Não há medição do nível da água.
 
 - **Agora** mostra o máximo da hora em curso e das duas seguintes, em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.
 - **Índice** mostra a maior contribuição isolada de chuva em uma hora, chuva nas últimas 24 horas até o momento simulado, rajada, probabilidade de precipitação, trovoada ou aviso aplicável. A função `risk` em `public/weather.js` define as curvas. É um indicador próprio de triagem. Não tem calibração como probabilidade de inundação ou acidente.

@@ -93,6 +93,7 @@ function render(reset=false){
  $('stations').innerHTML='<div class="between sticky"><b>Pontos do trecho</b><span class="sub">'+(day?'Hora local · ':'')+'Chuva 1 h · Índice</span></div><div class="list">'+r.rows.map(a=>
   '<button data-i="'+a.ix+'" class="row '+(a.ix===focus?'sel':'')+'" style="--tone:'+colors[level(a.score)]+'"><i class="track"></i><span><strong>'+a.p.name+'</strong><small>'+a.p.uf+' · '+(day?(day===3?localRange(a):'~'+time(a.eta,a.p.offset)+(date(a.eta,a.p.offset)!==date(t1.eta,t1.p.offset)?' ('+date(a.eta,a.p.offset)+')':'')):classes[level(a.score)])+(a.warnings.length?' · Aviso':'')+'</small></span><span class="rain">'+fmt(a.rain)+' mm</span><span class="num">'+(a.score??'–')+'</span></button>').join('')+'</div>';
  $('stations').querySelector('.list').scrollTop=scroll;
+ updateReporter();
  if(drawMap)drawMap(r.rows,day,focus,layer,reset)
 }
 function detail(r){
