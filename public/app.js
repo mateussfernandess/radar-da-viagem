@@ -74,7 +74,7 @@ function render(reset=false){
  const focus=row.ix,score=row.score,tone=colors[level(score)],complete=r.count===r.rows.length;
  const t1=r.rows[0],t2=r.rows.at(-1),ended=t2.to<now&&day;
  const atRisk=selected===-1?'Maior risco':'Ponto selecionado';
- const head=day?l.name:'Risco na rota';
+ const head=day?l.name:'Risco meteorológico';
  const unknown=!valid(score),warning=(!row.noticeOK?'Avisos '+(row.p.uf==='PY'?'DMH':'INMET')+' sem confirmação. ':'');
  let message=ended?'Período encerrado. Valores de modelo, sem confirmação em campo.':day&&t1.eta-now>72*H?'Tendência de longo prazo. Confira novamente na véspera.':day===5&&!(5 in shifts)?'Saída estimada às 08:00 de MS. Ajuste após o café.':day===3?'O Paraguai está 1 h à frente de Ponta Porã.':day?'Horários locais estimados. Confira as condições da via.':'Previsão por hora. Não indica alagamento confirmado.';
  const special=day===5&&!ended?'Saída '+(5 in shifts?'ajustada':'estimada')+' · ':day?'Saída · ':'';
@@ -84,7 +84,9 @@ function render(reset=false){
  '<div class="met">'+metric('rain','Chuva 1 h',row.rain,'mm')+metric('drop','Acum. 24 h',row.accum,'mm')+metric('wind','Rajada',valid(row.wind)?Math.round(row.wind):null,'km/h')+'</div>'+
  '<div class="between" style="margin-top:7px"><button class="action" id="hourDetail">'+icon('bars',15)+'Ver por hora</button>'+(selected!==-1?'<button class="action" id="backMax">Maior risco · '+(r.score??'–')+'</button>':'<span class="sub">'+row.p.uf+' · '+localRange(row)+'</span>')+'</div>'+
  '<p class="note'+(r.partial||warning?' warn':'')+'">'+((r.partial&&!loading?'* '+r.count+' de '+r.rows.length+' índices. Dados incompletos. ':'')+(loading&&!r.count?'':warning)+message)+'</p>'+
- (row.warnings.length?'<p class="note warn"><button id="warnDetail">'+icon('alert',16)+' '+esc(row.warnings[0].title)+'</button></p>':'');
+ (row.warnings.length?'<p class="note warn"><button id="warnDetail">'+icon('alert',16)+' '+esc(row.warnings[0].title)+'</button></p>':'')+
+ ([0,2,4].includes(day)?'<p class="note warn"><button id="watchRoad">'+icon('news',15)+' MS-164 · Conferir notícias antes de sair</button></p>':'');
+ if($('watchRoad'))$('watchRoad').onclick=()=>openRoad('MS-164');
  $('hourDetail').onclick=()=>detail(row);if($('adjust'))$('adjust').onclick=adjust;if($('aboutScore'))$('aboutScore').onclick=help;
  if($('backMax'))$('backMax').onclick=()=>choose(-1);if($('warnDetail'))$('warnDetail').onclick=alerts;
  const scroll=reset?0:$('stations').querySelector('.list')?.scrollTop||0;
@@ -101,7 +103,13 @@ function detail(r){
  (r.warnings.length?'<div class="notice">'+esc(r.warnings.map(a=>a.title).join(' · '))+'</div>':'')+
  (hours.length?'<h3>Previsão por hora</h3><p class="sub">Cada linha mostra a hora que termina no horário indicado. A faixa destacada entra no cálculo do trecho. O índice da tabela considera só o modelo meteorológico.</p>'+
  '<table><thead><tr><th>Fim</th><th>Chuva</th><th>Chance</th><th>Rajada</th><th>Índice</th></tr></thead><tbody>'+hours.map(h=>'<tr style="'+(h.t>r.from&&h.t-H<r.to?'background:#1e3c48':'')+'"><td>'+(time(h.t,off)==='00:00'?date(h.t,off)+' ':'')+time(h.t,off)+'</td><td>'+fmt(h.rain)+' mm</td><td>'+fmt(h.prob)+'%</td><td>'+(valid(h.wind)?Math.round(h.wind):'–')+' km/h</td><td style="color:'+colors[level(h.score)]+'">'+h.score+'</td></tr>').join('')+'</tbody></table>':'<p>Sem previsão válida para esta janela. Tente atualizar os dados.</p>')+
- '<p class="note">Fonte · '+link('https://open-meteo.com/','Open-Meteo')+(r.at?' · '+date(r.at)+' às '+time(r.at)+' BRT':'')+'</p>','detail')
+ '<p class="note">Fonte · '+link('https://open-meteo.com/','Open-Meteo')+(r.at?' · '+date(r.at)+' às '+time(r.at)+' BRT':'')+'</p>','detail');
+ if(['bri','dou','ita','pon','mar','sid'].includes(r.p.id)){
+  const road=['bri','sid'].includes(r.p.id)?'MS-162':'MS-164';
+  $('content').insertAdjacentHTML('afterbegin','<p><button class="action" id="related">'+icon('news',16)+' Notícias da '+road+'</button></p>'+
+   (['bri','dou'].includes(r.p.id)?'<p class="sub">'+link(route.references.at(-1),'Agesul · '+road+' km '+(r.p.id==='bri'?'156,4':'65,2'))+'. A previsão não mede o nível do rio ou a condição da ponte.</p>':''));
+  $('related').onclick=()=>openRoad(road)
+ }
 }
 function adjust(){
  const d=day,t=reports[d].rows[0],first=t.p,base=legs[d].times[0];
@@ -113,7 +121,7 @@ function adjust(){
  $('resetTime').onclick=()=>save(null)
 }
 function alerts(){
- const now=Date.now();let body='<p>Confira a condição das rodovias antes de sair e durante as paradas. O índice não monitora a pista.</p><div class="notice">MS-164 · No trecho entre Itamarati e o rio Dourados, houve relato de água na pista em 19/12/2026. Verifique se há novas restrições.</div><p>'+link(channels.road,'Boletins da Polícia Militar Rodoviária e Agesul')+' · '+link('https://www.enfoquems.com.br/pm-atualiza-situacao-das-rodovias-de-ms-e-aponta-28-pontos-criticos/','Relato de 19/12')+'</p>';
+ const now=Date.now();let body='<p>Confira a condição das rodovias antes de sair e durante as paradas. O índice não monitora a pista.</p><div class="notice">MS-164 · Em 20/12/2026, o Midiamax relatou uma interdição perto de Itamarati e Copo Sujo. Esse registro não indica a situação atual. Confira o boletim mais recente.</div><p>'+link(channels.road,'Boletins da Polícia Militar Rodoviária e Agesul')+' · '+link('https://midiamax.com.br/politica/2026/prefeito-ponta-pora-interdita-ms-164-rodovia-liga-antonio-joao-apos-alagamentos/','Relato de 20/12')+'</p>';
  for(let k of ['br','py']){
   let src=data[k],ok=fresh(src,now,90*M),items=ok?src.items.filter(a=>a.end>now):[];
   body+='<h3>'+link(channels[k],k==='br'?'INMET · Brasil':'DMH · Paraguai')+'</h3><p class="sub">'+(ok&&src.ok?'Consulta '+date(src.at)+' às '+time(src.at)+' BRT':'Cobertura automática indisponível ou parcial. Consulte a fonte.')+'</p>';

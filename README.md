@@ -1,1 +1,27 @@
-# radar-da-viagem
+# Radar da Viagem
+
+[Ver o mapa interativo](https://mateussfernandess.github.io/radar-da-viagem/) · [Conferir coletas e publicações](https://github.com/mateussfernandess/radar-da-viagem/actions)
+
+De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação combina previsão horária, avisos de chuva e vento e notícias sobre rodovias do corredor. Os horários de passagem são estimativas. A saída em 01/01 é ajustável e começa em 08h de Mato Grosso do Sul.
+
+## Leitura
+
+- **Agora** mostra o máximo da hora em curso e das duas seguintes, em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.
+- **Índice** mostra a maior contribuição isolada de chuva em uma hora, chuva nas últimas 24 horas até o momento simulado, rajada, probabilidade de precipitação, trovoada ou aviso aplicável. A função `risk` em `public/weather.js` define as curvas. É um indicador próprio de triagem. Não tem calibração como probabilidade de inundação ou acidente.
+- **Avisos e vias** mostra vigência e cobertura dos avisos disponíveis e o link para os boletins rodoviários. O INMET usa municípios ou polígonos e a DMH usa polígonos CAP. Cobertura parcial e dados antigos recebem sinalização.
+- **Notícias** reúne menções a 12 rodovias nos últimos sete dias, com filtro por estrada, localidade e assunto. Homônimos, trechos distantes e atrasos de indexação são possíveis. A busca é limitada aos títulos e ao conteúdo distribuído pelos feeds. Notícias não entram no índice.
+
+**Não atravesse áreas alagadas.** Verifique boletins, bloqueios e sinalização em campo. O traçado simplifica curvas e acessos e não deve ser usado para navegação. Os dados de modelo não representam leituras de sensores na pista. Em horizontes superiores a 72 horas, use apenas como tendência.
+
+## Operação
+
+O GitHub Actions executa testes, coleta, consolida e publica a pasta `public` nos minutos 13 e 43 de cada hora, a cada alteração na branch principal ou por disparo manual. A execução é sujeita a atrasos, indisponibilidade das fontes e às regras de inatividade do GitHub. O navegador verifica a coleta a cada 10 minutos. Previsões com mais de 3 h e avisos consultados há mais de 90 min são descartados do índice. O estado local mantém horários personalizados e o último conjunto disponível.
+
+Para validar em Node.js 22 ou superior, execute `node test.mjs` e `node test-news.mjs`. Com internet, execute `node pipeline.mjs` e `node news.mjs`, depois sirva a pasta `public` com um servidor HTTP local. A cópia `track.js` é a rota de `route.json` declarada como constante para os scripts do navegador.
+
+## Fontes
+
+[Open-Meteo](https://open-meteo.com/en/docs) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) com transformação em índices e agregações. [INMET](https://avisos.inmet.gov.br/) e [DMH](https://www.meteorologia.gov.py/avisos/). Google Notícias, Campo Grande News, Ponta Porã Informa e g1. As matérias continuam nos sites de origem.
+
+[DNIT, SNV 202604A](https://www.gov.br/dnit/pt-br/assuntos/atlas-e-mapas/pnv-e-snv) via [snv-geojson](https://github.com/lucaasmeiraf/snv-geojson), [Natural Earth](https://www.naturalearthdata.com/) e [© colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright). Relevo de Jonathan de Ferranti, Viewfinder Panoramas, via [Jaanga Terrain](https://github.com/jaanga/terrain), reamostrado e exagerado em altura. Créditos e processamento em [terrain.json](public/terrain.json). Renderização em [Three.js r160](public/three-LICENSE.txt).
+

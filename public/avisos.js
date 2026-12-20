@@ -75,7 +75,7 @@ function avBr(data,points,now) {
     const codes = new Set((String(a.geocodes||'')+','+String(a.municipios||'')).match(/\b\d{7}\b/g)||[]);
     const polys = avGeo(a.poligono);
     if (!codes.size && !polys.length) {ok=false;continue;}
-    const ids = points.filter(p=>p.code && (codes.has(String(p.code)) ||
+    const ids = points.filter(p=>p.code && (codes.has(String(p.code)) || (p.id==='bri'&&codes.has('5007901')) ||
       polys.some(([outer,...holes])=>avInside(outer,p) && !holes.some(r=>avInside(r,p))))).map(p=>p.id);
     if (!ids.length) continue;
     const level = avLevel(a.severidade)||avLevel(a.aviso_cor);

@@ -6,19 +6,20 @@ const points=[
 ['acr','Acreúna','GO',5200134,90],['rio','Rio Verde','GO',5218805,102],['jat','Jataí','GO',5211909,116],
 ['ser','Serranópolis','GO',5220504,126],['cha','Chapadão do Sul','MS',5002951,149],['par','Paraíso das Águas','MS',5006275,156],
 ['cam','Camapuã','MS',5002605,175],['ban','Bandeirantes','MS',5001508,187],['cgr','Campo Grande','MS',5002704,200],
-['sid','Sidrolândia','MS',5007901,216],['mar','Maracaju','MS',5005400,219],['ita','Nova Itamarati','MS',5006606,227],
-['pon','Ponta Porã','MS',5006606,228],['pjc','Pedro Juan Caballero','PY','',229]
+['sid','Sidrolândia','MS',5007901,216],['bri','Ponte do rio Brilhante','MS',5005400,219],['mar','Maracaju','MS',5005400,220],
+['dou','Ponte do rio Dourados','MS',5006606,229],['ita','Nova Itamarati','MS',5006606,230],
+['pon','Ponta Porã','MS',5006606,231],['pjc','Pedro Juan Caballero','PY','',232]
 ].map(([id,name,uf,code,idx])=>{
  const [lon,lat]=route.coordinates[idx];
  return {id,name,uf,code:String(code),idx,lon,lat,offset:uf==='MS'?4:3}
 });
 const indices=Object.fromEntries(points.map((p,i)=>[p.id,i]));
 const legs=[
- {name:'Rota completa',short:'Agora',sub:'Próximas 3 h',pins:[0,3,7,8,10,14,18],start:0,times:points.map(()=>0)},
+ {name:'Rota completa',short:'Agora',sub:'Próximas 3 h',pins:[0,3,7,8,10,14,20],start:0,times:points.map(()=>0)},
  {name:'Brasília a Jataí',short:'Brasília · Jataí',sub:'Via Guapó',pins:[0,3,4,7,8],start:0,times:[480,545,590,635,660,735,800,870,960]},
- {name:'Jataí a Ponta Porã',short:'Jataí · Ponta Porã',sub:'Via Chapadão do Sul',pins:[8,10,12,14,15,17,18],start:8,times:[360,410,570,640,765,820,870,960,1030,1140,1200]},
- {name:'Fronteira a pé',short:'Pedro Juan Caballero',sub:'Passeio a pé',pins:[18,19],start:18,times:[480,600],until:[1200,1080]},
- {name:'Ponta Porã a Campo Grande',short:'Ponta Porã · Campo Grande',sub:'Via Sidrolândia',pins:[18,17,16,15,14],start:18,rev:true,times:[360,425,490,555,660]},
+ {name:'Jataí a Ponta Porã',short:'Jataí · Ponta Porã',sub:'Via Chapadão do Sul',pins:[8,10,12,14,15,18,20],start:8,times:[360,410,570,640,765,820,870,960,1015,1030,1125,1140,1200]},
+ {name:'Fronteira a pé',short:'Pedro Juan Caballero',sub:'Passeio a pé',pins:[20,21],start:20,times:[480,600],until:[1200,1080]},
+ {name:'Ponta Porã a Campo Grande',short:'Ponta Porã · Campo Grande',sub:'Via Sidrolândia',pins:[20,19,18,17,16,15,14],start:20,rev:true,times:[360,425,435,490,505,555,660]},
  {name:'Campo Grande a Brasília',short:'Campo Grande · Brasília',sub:'Via Jataí',pins:[14,12,10,8,7,3,0],start:14,rev:true,times:[480,540,605,725,800,960,1020,1090,1160,1210,1260,1290,1340,1390,1450]}
 ];
 const day0=Date.UTC(2026,11,28),daynames=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
@@ -93,7 +94,7 @@ const fresh=(item,now,age)=>item&&valid(item.at)&&now-item.at<=age&&now-item.at>
 function inspect(slot,data,now=Date.now()){
  const {from,to,p}=slot,wx=data.wx?.[p.id],source=data[p.uf==='PY'?'py':'br'];
  const noticeOK=fresh(source,now,90*M)&&source.ok;
- const warnings=noticeOK?source.items.filter(a=>a.ids.includes(p.id)&&a.start<to&&a.end>from&&a.end>now):[];
+ const warnings=fresh(source,now,90*M)?source.items.filter(a=>a.ids.includes(p.id)&&a.start<to&&a.end>from&&a.end>now):[];
  const warning=Math.max(0,...warnings.map(m=>m.level)), hours=[];
  let missing=false;
  for(let t=Math.floor(from/H)*H+H;t-H<to;t+=H){
@@ -123,7 +124,7 @@ function report(day,data,now=Date.now(),shift=0){
 function mergeData(a,b){
  const next={wx:{...a.wx}};
  for(let p of points){let w=b.wx?.[p.id];if(w&&w.at>(next.wx[p.id]?.at||0))next.wx[p.id]=w}
- for(let k of ['br','py'])next[k]=b[k]?.ok&&(!a[k]?.ok||b[k].at>a[k].at)?b[k]:a[k]||b[k];
+ for(let k of ['br','py'])next[k]=(b[k]?.ok||b[k]?.items?.length)&&(!a[k]||b[k].at>a[k].at)?b[k]:a[k]||b[k];
  return next
 }
 

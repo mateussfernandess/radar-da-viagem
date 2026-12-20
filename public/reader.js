@@ -3,8 +3,9 @@ const mainRoads=['BR-060','BR-153','BR-158','BR-163','BR-262','BR-267','BR-364',
 const withinWeek=n=>(n?.items||[]).filter(x=>x.at>=Date.now()-168*H&&x.at<=Date.now()+5*M&&/^https:\/\//i.test(x.url)&&x.roads?.some(r=>mainRoads.includes(r)));
 const relevant=/interdi|bloque|acident|colis|batid|capot|ponte|alag|inund|desvi|enxurr|cheia|chuva|libera|tráfego|trânsito|queda|pare e siga|água|erosão|cratera|obras|danifica|pista|atoleiro|arrast|desmoron|tomba|transbord|asfalt|buraco|lentidão|tempestade|enchente/i;
 function newsCount(){
- const n=withinWeek(news).length;
+ const n=withinWeek(news).filter(x=>x.local).length;
  $('newsQty').textContent=n>99?'99+':n||'';$('newsQty').hidden=!n;
+ $('openNews').title=n+' matérias com referência local nos últimos sete dias'
 }
 function showNews(){
  const all=withinWeek(news);
@@ -12,7 +13,7 @@ function showNews(){
  const meta=news?('Coleta de '+date(news.at)+' às '+time(news.at)+' BRT · '+news.feeds+' de '+news.totalFeeds+' consultas concluídas.'):'Aguardando dados do agregador.';
  show('Notícias das rodovias','<p class="sub">'+meta+'</p>'+
  (news&&(!news.ok||stale)?'<div class="notice">'+(stale?'Coleta desatualizada. ':'')+(!news.ok?'Cobertura parcial das fontes. ':'')+'Confira também os boletins oficiais.</div>':'')+
- '<p style="margin:10px 0">Últimos 7 dias. Uma citação pode ser de outro trecho ou de uma ocorrência já encerrada.</p>'+
+ '<p style="margin:10px 0">Últimos 7 dias. Uma menção pode ser de outro trecho ou de uma ocorrência já encerrada. Desmarque os filtros para ver todas as citações.</p>'+
  '<div id="filters"><label>Rodovia<select id="road"><option value="all">Todas ('+all.length+')</option>'+mainRoads.map(r=>'<option value="'+r+'">'+r+' ('+all.filter(x=>x.roads.includes(r)).length+')</option>').join('')+'</select></label><label><input id="localonly" type="checkbox"> Cidades da rota</label><label><input id="traffic" type="checkbox"> Trânsito e chuva</label></div>'+
  '<div id="articles"></div><p class="note">Fontes · Google Notícias e feeds regionais. A busca considera as siglas no título ou no texto fornecido pelo feed regional. O filtro de cidades usa menções de localidades e o de trânsito e chuva usa palavras do título. A cobertura não é exaustiva. As notícias não alteram o índice.</p><p>'+link(channels.road,'Conferir boletins do BPMRv e Agesul')+'</p>','news');
  $('road').value=filter;$('localonly').checked=localOnly;$('traffic').checked=traffic;
@@ -26,6 +27,9 @@ function showNews(){
  $('filters').onchange=()=>{filter=$('road').value;localOnly=$('localonly').checked;traffic=$('traffic').checked;moreItems=30;populate()};
  populate()
 }
-$('openNews').onclick=()=>{filter='all';localOnly=false;traffic=false;moreItems=30;showNews()};
+function openRoad(road='all'){
+ filter=road;localOnly=road==='all'&&withinWeek(news).some(x=>x.local);traffic=false;moreItems=30;showNews()
+}
+$('openNews').onclick=()=>openRoad();
 start();
 

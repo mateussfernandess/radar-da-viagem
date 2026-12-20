@@ -47,7 +47,7 @@ async function mountMap(pick){
   let list=rows.map(r=>loc(r.p.lon,r.p.lat)),xs=list.map(l=>l[0]),ys=list.map(l=>l[1]);
   const mx=Math.max(...xs),nx=Math.min(...xs),my=Math.max(...ys),ny=Math.min(...ys);
   cos=tilt?Math.cos(.64):1;sin=tilt?Math.sin(.64):0;
-  const spare=w<540?58:128,py=h<440?115:175;
+  const spare=w<540?88:128,py=h<440?145:175;
   const unit=Math.max(15,Math.min((w-spare)/Math.max(mx-nx,.115),(h-py)/Math.max((my-ny)*cos,.12)));
   if(reset){cx=(mx+nx)/2;cy=(my+ny)/2;z=1}
   s=z*unit;originY=h*.52+alt(elev(cx/xstep-51.5,-19.5-cy))*sin*s;
@@ -128,11 +128,18 @@ async function mountMap(pick){
     if(!priority&&z<1.7)continue;
     node.hidden=false;const ww=node.offsetWidth,hh=node.offsetHeight;
     const side=x>w*.59?-1:1,choices=[];
-    for(let delta of [0,-20,20, -38,38])for(let k of [side,-side])choices.push([k===1?x+16:x-ww-16,y-hh/2+delta]);
+    for(let delta of [0,-20,20,-38,38,-56,56])for(let k of [side,-side])choices.push([k===1?x+16:x-ww-16,y-hh/2+delta]);
     choices.push([x-ww/2,y+17],[x-ww/2,y-hh-17]);
-    const fits=([a,b])=>a>5&&a+ww<w-5&&b>(a<300?57:8)&&b+hh<h-46&&!(a+ww>w-57&&b<270)&&coll.every(([l,t,v,f])=>l>a+ww+5||v<a-5||t>b+hh+3||f<b-3)&&rows.every(v=>{let [j,k]=coords[v.p.idx];return j<a-6||j>a+ww+6||k<b-6||k>b+hh+6});
+    const fits=([a,b])=>a>5&&a+ww<w-5&&b>(a<300?57:8)&&b+hh<h-50&&!(a+ww>w-65&&b<(w<=600?220:237))&&!(a+ww>w-130&&b+hh>h-81&&w<1140)&&coll.every(([l,t,v,f])=>l>a+ww+5||v<a-5||t>b+hh+3||f<b-3)&&rows.every(v=>{let [j,k]=coords[v.p.idx];return j<a-6||j>a+ww+6||k<b-8||k>b+hh+8});
     let p=choices.find(fits);
-    if(!p&&(selected||priority>=8))p=[Math.max(6,Math.min(w-ww-7,x-ww/2)),Math.max(58,Math.min(h-hh-52,y+(y>h/2?-1:1)*(hh+9)))];
+    if(!p&&(selected||priority>=8)){
+     const extra=[];
+     for(let dy=-100;dy<=100;dy+=8)for(let dx=-ww-58;dx<64;dx+=9){
+      const option=[x+dx,y+dy];if(fits(option))extra.push(option)
+     }
+     const cost=([a,b])=>Math.hypot(Math.max(0,a-x,x-a-ww),b+hh/2-y);
+     p=extra.sort((a,b)=>cost(a)-cost(b))[0]
+    }
     if(!p){node.hidden=true;continue}
     const [a,b]=p;
     coll.push([a,b,a+ww,b+hh]);node.style.transform='translate('+Math.round(a)+'px,'+Math.round(b)+'px)';
@@ -149,10 +156,10 @@ async function mountMap(pick){
   pins.replaceChildren();markers=rows.map((r,j)=>{
    const node=document.createElement('button'),sel=r.ix===i,key=legs[day].pins.includes(r.ix),val=layer==='rain'?r.rain:layer==='wind'?r.wind:r.score;
    node.className='marker'+(sel?' picked':'');node.style.setProperty('--tone',layer==='risk'?colors[level(r.score)]:'#88e5fa');
-   node.textContent=(r.ix===18&&!day?'Ponta Porã':r.p.name);
+   node.textContent=r.p.id==='dou'?'Rio Dourados':r.p.id==='bri'?'Rio Brilhante':r.p.name;
    let num=document.createElement('b');num.textContent=valid(val)?(layer==='risk'?val:layer==='rain'?fmt(val)+' mm':Math.round(val)+' km/h'):'–';
    node.append(num);node.onclick=()=>pick(r.ix);node.setAttribute('aria-label',r.p.name+' · '+classes[level(r.score)]);pins.append(node);
-   return {node,r,priority:sel?20:j===0||j===rows.length-1&&day?9:[8,14,18].includes(r.ix)?8:key?3:0}
+   return {node,r,priority:sel?20:j===0||j===rows.length-1&&day?9:[8,14,20].includes(r.ix)?8:key?3:0}
   });
   $('legend').innerHTML=layer==='risk'?classes.map((t,j)=>'<span><i style="background:'+colors[j]+'"></i>'+t+'</span>').join(''):layer==='rain'?'Maior chuva em 1 h · mm':'Rajada máxima · km/h';
   if(changed||reset||!s){fit(true)}else draw();
