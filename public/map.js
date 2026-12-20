@@ -4,7 +4,7 @@ async function mountMap(pick){
  let [dem,limits,T]=await Promise.all([
    fetch('terrain.bin').then(r=>r.arrayBuffer()).then(b=>new Uint16Array(b)).catch(()=>null),
    fetch('limits.json').then(r=>r.json()).catch(()=>null),import('./three.js').catch(()=>null)]);
- let renderer,scene,camera,mesh,flat,rows=[],markers=[],day=0,focus=-1,layer='risk',w=0,h=0,z=1,cx,cy,s,originY,cos,sin;
+ let renderer,scene,camera,mesh,flat,rows=[],dots=[],markers=[],day=0,focus=-1,layer='risk',w=0,h=0,z=1,cx,cy,s,originY,cos,sin;
  const W=609,N=481,xstep=.944,thr=m=>Math.min(1,Math.max(0,m)),down=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const height=(x,y)=>dem?.[Math.max(0,Math.min(N-1,y))*W+Math.max(0,Math.min(W-1,x))]||0;
  function elev(lon,lat){
@@ -107,9 +107,10 @@ async function mountMap(pick){
   stroke(track,'#d6fff7',1.55);
   const along=[0];for(let i=1;i<track.length;i++)along.push(along[i-1]+Math.hypot(track[i][0]-track[i-1][0],track[i][1]-track[i-1][1]));
   anim={track,along,total:along.at(-1)};
-  for(let [i,r] of rows.entries()){
-   let [x,y]=coords[r.p.idx],selected=r.ix===focus,l=level(r.score),col=colors[l],big=legs[day].pins.includes(r.ix);
-   if(selected||l===3||l===2){
+  const visual=layer==='cameras';
+  for(const r of dots){
+   let [x,y]=coords[r.p.idx],selected=!visual&&r.ix===focus,l=level(r.score),col=visual?cameraTone(r):colors[l],big=visual||legs[day].pins.includes(r.ix);
+   if(selected||!visual&&(l===3||l===2)){
     const radius=selected?43:28,halo=c.createRadialGradient(x,y,0,x,y,radius);
     halo.addColorStop(0,col+'55');halo.addColorStop(1,col+'00');c.fillStyle=halo;c.fillRect(x-radius,y-radius,radius*2,radius*2)
    }
@@ -121,32 +122,46 @@ async function mountMap(pick){
   place(coords)
  }
  function place(coords){
-  const coll=[],order=[...markers].sort((a,b)=>b.priority-a.priority);
-  const mascot=$('reporter');
-  if(!mascot.hidden)coll.push([mascot.offsetLeft,mascot.offsetTop,mascot.offsetLeft+mascot.offsetWidth,mascot.offsetTop+mascot.offsetHeight]);
+  const visual=layer==='cameras',coll=[],order=[...markers].sort((a,b)=>b.priority-a.priority);
+  const anchors=dots.map(r=>coords[r.p.idx]);
+  const origin=box.getBoundingClientRect();
+  for(const id of ['reporter','layers','controls','legend','credits']){
+   const rect=$(id).getBoundingClientRect();
+   if(rect.width&&rect.height)coll.push([rect.left-origin.left,rect.top-origin.top,rect.right-origin.left,rect.bottom-origin.top])
+  }
   for(let {node,r,priority} of order){
     let [x,y]=coords[r.p.idx];node.hidden=true;
     if(x<-1||x>w||y<0||y>h)continue;
     const selected=focus===r.ix;
     if(!priority&&z<1.7)continue;
-    node.hidden=false;const ww=node.offsetWidth,hh=node.offsetHeight;
-    const side=x>w*.59?-1:1,choices=[];
-    for(let delta of [0,-20,20,-38,38,-56,56])for(let k of [side,-side])choices.push([k===1?x+16:x-ww-16,y-hh/2+delta]);
-    choices.push([x-ww/2,y+17],[x-ww/2,y-hh-17]);
-    const fits=([a,b])=>a>5&&a+ww<w-5&&b>(a<300?57:8)&&b+hh<h-50&&!(a+ww>w-65&&b<(w<=600?220:237))&&!(a+ww>w-130&&b+hh>h-81&&w<1140)&&coll.every(([l,t,v,f])=>l>a+ww+5||v<a-5||t>b+hh+3||f<b-3)&&rows.every(v=>{let [j,k]=coords[v.p.idx];return j<a-6||j>a+ww+6||k<b-8||k>b+hh+8});
-    let p=choices.find(fits);
-    if(!p&&(selected||priority>=8)){
-     const extra=[];
-     for(let dy=-100;dy<=100;dy+=8)for(let dx=-ww-58;dx<64;dx+=9){
-      const option=[x+dx,y+dy];if(fits(option))extra.push(option)
+    node.hidden=false;
+    const name=visual&&node.querySelector('span');
+    if(name){name.hidden=false;node.classList.remove('compact-pin')}
+    let ww=node.offsetWidth,hh=node.offsetHeight;
+    function position(){
+     const side=x>w*.59?-1:1,choices=[];
+     for(let delta of [0,-20,20,-38,38,-56,56])for(let k of [side,-side])choices.push([k===1?x+16:x-ww-16,y-hh/2+delta]);
+     choices.push([x-ww/2,y+17],[x-ww/2,y-hh-17]);
+     const fits=([a,b])=>a>5&&a+ww<w-5&&b>5&&b+hh<h-5&&coll.every(([l,t,v,f])=>l>a+ww+5||v<a-5||t>b+hh+3||f<b-3)&&anchors.every(([j,k])=>j<a-9||j>a+ww+9||k<b-9||k>b+hh+9);
+     let p=choices.find(fits);
+     if(!p&&(selected||priority>=8)){
+      let best=Infinity;
+      for(let dy=-100;dy<=100;dy+=8)for(let dx=-ww-58;dx<64;dx+=9){
+       const cost=Math.hypot(Math.max(0,dx,-dx-ww),dy+hh/2);
+       if(cost<best&&fits([x+dx,y+dy])){p=[x+dx,y+dy];best=cost}
+      }
      }
-     const cost=([a,b])=>Math.hypot(Math.max(0,a-x,x-a-ww),b+hh/2-y);
-     p=extra.sort((a,b)=>cost(a)-cost(b))[0]
+     return p
+    }
+    let p=position();
+    if(!p&&name){
+     name.hidden=true;node.classList.add('compact-pin');
+     ww=node.offsetWidth;hh=node.offsetHeight;p=position()
     }
     if(!p){node.hidden=true;continue}
     const [a,b]=p;
     coll.push([a,b,a+ww,b+hh]);node.style.transform='translate('+Math.round(a)+'px,'+Math.round(b)+'px)';
-    if(Math.abs(y-b-hh/2)>10)stroke([[x,y],[Math.max(a,Math.min(x,a+ww)),b+hh/2]],'#d7fbfca0',1)
+    if(visual||Math.abs(y-b-hh/2)>10)stroke([[x,y],[Math.max(a,Math.min(x,a+ww)),b+hh/2]],'#d7fbfca0',1)
   }
  }
  function draw(){
@@ -154,9 +169,37 @@ async function mountMap(pick){
    if(redraw){terrain();redraw=false}
    field()
  }
+ const bridge=r=>r.p.id==='bri'||r.p.id==='dou';
+ const cameraTone=r=>bridge(r)?'#ffcd82':'#76f1da';
+ function renderCameraPins(){
+  let total=0;markers=[];
+  for(const r of rows){
+   const n=camerasAt(r.p.id).length;
+   if(!n&&!bridge(r))continue;
+   total+=n;
+   const node=document.createElement('button'),name=document.createElement('span');
+   node.className='marker '+(n?'camera-pin':'bridge-pin');
+   node.style.setProperty('--tone',cameraTone(r));
+   node.innerHTML=n?icon('camera',16):icon('alert',15);
+   name.textContent=bridge(r)?r.p.name.replace('Ponte do rio','Rio'):r.p.name;node.append(name);
+   if(n>1){const number=document.createElement('b');number.textContent=n;node.append(number)}
+   node.title=r.p.name+' · '+(n?n+(n===1?' câmera':' câmeras'):'Sem câmera na ponte · Consultar boletins');
+   node.setAttribute('aria-label',node.title);node.setAttribute('aria-haspopup','dialog');
+   node.onclick=()=>openCameras(r.p.id);pins.append(node);
+   markers.push({node,r,priority:n?10:8})
+  }
+  $('legend').innerHTML='<button id="mapCameras" aria-haspopup="dialog">'+icon('camera',17)+' Todas do trecho <b>'+total+'</b></button>';
+  $('mapCameras').onclick=()=>openCameras()
+ }
  function render(list,d,i,ly,reset=false){
-  const changed=day!==d;rows=list;day=d;focus=i;layer=ly;
-  pins.replaceChildren();markers=rows.map((r,j)=>{
+  const changed=day!==d;
+  // Preserve keyboard focus while the weather refreshes underneath the camera layer.
+  if(!changed&&layer==='cameras'&&ly===layer&&!reset){draw();return}
+  rows=list;day=d;focus=i;layer=ly;
+  pins.replaceChildren();$('legend').classList.toggle('camera-legend',layer==='cameras');
+  if(layer==='cameras')renderCameraPins();
+  else{
+  markers=rows.map((r,j)=>{
    const node=document.createElement('button'),sel=r.ix===i,key=legs[day].pins.includes(r.ix),val=layer==='rain'?r.rain:layer==='wind'?r.wind:r.score;
    node.className='marker'+(sel?' picked':'');node.style.setProperty('--tone',layer==='risk'?colors[level(r.score)]:'#88e5fa');
    node.textContent=r.p.id==='dou'?'Rio Dourados':r.p.id==='bri'?'Rio Brilhante':r.p.name;
@@ -165,6 +208,8 @@ async function mountMap(pick){
    return {node,r,priority:sel?20:j===0||j===rows.length-1&&day?9:[8,14,20].includes(r.ix)?8:key?3:0}
   });
   $('legend').innerHTML=layer==='risk'?classes.map((t,j)=>'<span><i style="background:'+colors[j]+'"></i>'+t+'</span>').join(''):layer==='rain'?'Maior chuva em 1 h · mm':'Rajada máxima · km/h';
+  }
+  dots=layer==='cameras'?markers.map(m=>m.r):rows;
   if(changed||reset||!s){fit(true)}else draw();
  }
  function zoom(f){z=Math.max(.84,Math.min(6,z*f));fit(false)}
@@ -185,8 +230,8 @@ async function mountMap(pick){
   touches.delete(e.pointerId);
   if(drag&&!drag.moved){
    const rect=ink.getBoundingClientRect();let nearest,dist=18;
-   for(let r of rows){let [x,y]=screen(r.p.lon,r.p.lat),d=Math.hypot(e.clientX-rect.left-x,e.clientY-rect.top-y);if(d<dist){nearest=r;dist=d}}
-   if(nearest)pick(nearest.ix)
+   for(const r of dots){let [x,y]=screen(r.p.lon,r.p.lat),d=Math.hypot(e.clientX-rect.left-x,e.clientY-rect.top-y);if(d<dist){nearest=r;dist=d}}
+   if(nearest)layer==='cameras'?openCameras(nearest.p.id):pick(nearest.ix)
   }
   drag=null
  };

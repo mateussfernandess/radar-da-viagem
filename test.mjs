@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const route=JSON.parse(readFileSync('public/route.json'))
 const code=['weather','avisos'].map(n=>readFileSync('public/'+n+'.js','utf8')).join('\n')
-const {points,plan,report,inspect,risk,time,date,normalizeForecast,avBr,avCap,mergeData,liveWarnings}=Function('route',code+'\nreturn {points,plan,report,inspect,risk,time,date,normalizeForecast,avBr,avCap,mergeData,liveWarnings}')(route)
+const {points,plan,report,inspect,risk,time,date,normalizeForecast,wxURL,avBr,avCap,mergeData,liveWarnings}=Function('route',code+'\nreturn {points,plan,report,inspect,risk,time,date,normalizeForecast,wxURL,avBr,avCap,mergeData,liveWarnings}')(route)
 const H=3600000,now=Date.parse('2026-12-20T12:00:00Z')
 assert.equal(points.length,22)
 assert.deepEqual(points.slice(-6).map(p=>p.id),['bri','mar','dou','ita','pon','pjc'])
@@ -23,6 +23,38 @@ assert.equal(report(0,{},now).score,null)
 assert.equal(report(0,data,now).partial,true)
 assert.equal(inspect(s,data,now).hours.length,3)
 assert.equal(inspect(s,data,now).score,2)
+{
+ const old=inspect(s,data,now)
+ assert.equal(old.visibility,null)
+ assert.ok(old.hours.every(h=>h.visibility===null))
+ const keys=new URL(wxURL([s.p])).searchParams.get('hourly').split(',')
+ assert.equal(keys[5],'visibility')
+ const raw={latitude:s.p.lat,longitude:s.p.lon,
+  hourly_units:{precipitation:'mm',wind_gusts_10m:'km/h',visibility:'m'},
+  hourly:{time:arr(0).map((_,i)=>(wx.start+i*H)/1000),precipitation:arr(0),precipitation_probability:arr(0),
+   wind_gusts_10m:arr(6),weather_code:arr(0),temperature_2m:arr(23),visibility:arr(24000)}}
+ raw.hourly.visibility.splice(49,4,16000,350,12000,0)
+ const fromModel=()=>({wx:normalizeForecast(raw,[s.p],now)})
+ const model=fromModel(),row=report(0,model,now).rows[0]
+ assert.equal(model.wx.bsb.series.length,6)
+ assert.equal(row.visibility,350)
+ assert.deepEqual(row.hours.map(h=>h.visibility),[16000,350,12000])
+ assert.equal(row.score,old.score)
+ assert.equal(row.missing,false)
+ assert.equal(inspect(plan(0,now+30*60000)[0],model,now).visibility,350)
+ assert.equal(inspect(plan(0,now+H)[0],model,now).visibility,0)
+ assert.equal(inspect(s,model,now+4*H).visibility,null)
+ for(const unit of ['km',undefined]){
+  raw.hourly_units.visibility=unit
+  assert.deepEqual(inspect(s,fromModel(),now),old)
+ }
+ raw.hourly_units.visibility='m'
+ for(const bad of [arr(-1),arr('500'),arr(Infinity),arr(1e9),[],undefined]){
+  raw.hourly.visibility=bad
+  assert.deepEqual(inspect(s,fromModel(),now),old)
+ }
+ console.log('Visibilidade estimada em metros, janelas e compatibilidade do índice OK')
+}
 wx.series[0][49]=20
 assert.equal(inspect(s,data,now).score,80)
 wx.series[0][49]=null
@@ -121,3 +153,51 @@ assert.equal(sprite.readUInt32BE(16),864)
 assert.equal(sprite.readUInt32BE(20),576)
 assert.equal(sprite[25],6)
 console.log('Expressões do repórter e transparência do atlas OK')
+
+// Render the same catalog and route choices as the browser without requesting any camera.
+{
+ const html=readFileSync('public/index.html','utf8')
+ const scripts=[...html.matchAll(/<script src="([a-z]+)\.js\?/g)].map(m=>m[1])
+ const elements={}
+ const $=key=>elements[key]??={style:{setProperty(){}},classList:{toggle(){}},children:[],replaceChildren(){this.innerHTML=''},showModal(){this.open=true}}
+ const document={getElementById:$,querySelectorAll:()=>[]}
+ const window={addEventListener(){}},navigator={onLine:true}
+ const js=scripts.map(name=>readFileSync('public/'+name+'.js','utf8')).join('\n').replace(/\nstart\(\);\s*$/,'')
+ const test=Function('document','window','navigator',js+`
+  reports=legs.map((_,d)=>report(d,{wx:{}},Date.now()));
+  return {cameras,forRoute,camerasAt,viewUrl,openCameras,drawCameras,cameraBrief,formatDistance,frameElement,
+   setDay:d=>{day=d},setFilter:v=>{$('camFilter').value=v;drawCameras()}}
+ `)(document,window,navigator)
+ assert.equal(test.cameras.length,10)
+ assert.equal(new Set(test.cameras.map(cam=>test.viewUrl(cam)||cam.url)).size,10)
+ assert.equal(test.cameras.filter(c=>c.windy).length,6)
+ assert.equal(test.cameras.filter(c=>c.cctv).length,2)
+ assert.equal(test.cameras.filter(c=>c.live).length,3)
+ for(const [d,count] of [10,5,7,1,3,9].entries()){
+  const list=test.forRoute(plan(d,now))
+  assert.equal(list.length,count)
+  test.setDay(d)
+  test.openCameras()
+  test.setFilter('leg')
+  assert.equal(($('camGrid').innerHTML.match(/class="cam-tile"/g)||[]).length,count)
+  assert.equal(($('camCrossings').innerHTML.match(/class="cam-crossing"/g)||[]).length,[0,2,4].includes(d)?2:0)
+  assert.ok(!$('camGrid').innerHTML.includes('undefined'))
+ }
+ for(const id of ['dou','bri']){
+  test.openCameras(id)
+  assert.equal($('camGrid').innerHTML,'')
+  assert.match($('camCrossings').innerHTML,/Sem câmera confirmada/)
+  assert.match($('camContext').innerHTML,/whatsapp.com\/channel/)
+ }
+ test.openCameras('pon')
+ assert.match($('camGrid').innerHTML,/1793920253/)
+ assert.equal(test.formatDistance(700),'700 m')
+ navigator.onLine=false
+ test.setFilter('route')
+ assert.doesNotMatch($('camGrid').innerHTML,/<iframe/)
+ assert.match($('camGrid').innerHTML,/Sem conexão/)
+ $('dialog').open=false
+ $('dialog').onclose()
+ assert.equal($('content').innerHTML,'')
+ console.log('Mosaico, visores, ausência de imagem nas pontes e seleção nas seis abas OK')
+}

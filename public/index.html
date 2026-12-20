@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#0a121e"><meta name="robots" content="noindex,nofollow">
 <title>Expedição Leitões 26/27 · Radar da Viagem</title>
 <link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="cameras.css?v=30">
 <link rel="preload" as="image" href="leitao.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23091922' stroke='%2344dfc7'/%3E%3Cpath d='M16 16L26 6A14 14 0 0 0 3 11Z' fill='%2344dfc7'/%3E%3C/svg%3E">
 </head>
@@ -24,7 +25,7 @@
    <span id="avatar" class="pig" aria-hidden="true"></span>
    <span class="caption"><b id="mood"></b><span class="read-report">Ver boletim</span></span>
   </button>
-  <div id="layers" class="floating" role="group" aria-label="Camadas do mapa"><button data-layer="risk" aria-pressed="true"><span data-icon="layers"></span>Risco</button><button data-layer="rain"><span data-icon="rain"></span>Chuva</button><button data-layer="wind"><span data-icon="wind"></span>Rajadas</button></div>
+  <div id="layers" class="floating" role="group" aria-label="Camadas do mapa"><button data-layer="risk" aria-pressed="true"><span data-icon="layers"></span>Risco</button><button data-layer="rain"><span data-icon="rain"></span>Chuva</button><button data-layer="wind"><span data-icon="wind"></span>Rajadas</button><button data-layer="cameras" aria-pressed="false"><span data-icon="camera"></span>Câmeras</button></div>
   <div id="controls"><button id="mode" title="Alternar vista" class="floating">3D</button><div class="floating"><button id="plus" aria-label="Aproximar" data-icon="plus"></button><button id="minus" aria-label="Afastar" data-icon="minus"></button></div><button class="floating" id="fit" title="Enquadrar trecho" aria-label="Enquadrar trecho" data-icon="fit"></button></div>
   <div id="legend" class="floating"></div>
   <button class="credits" id="credits">Relevo e fontes</button>
@@ -32,7 +33,7 @@
  </section>
  <aside id="panel"><div id="summary"></div><div id="stations"></div></aside>
 </main>
-<footer><span data-icon="alert"></span><div><strong>Água na pista?</strong> Nunca atravesse. <span class="extra">A previsão não confirma se a via está liberada.</span></div><button id="openNews"><span data-icon="news"></span>Notícias <b id="newsQty"></b></button><button id="openAlerts"><span data-icon="bell"></span><span id="alertLabel">Avisos e vias</span></button></footer>
-<dialog id="dialog"><div class="modalhead"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="Fechar" data-icon="close"></button></div><div id="content"></div></dialog>
-<script src="track.js?v=29" defer></script><script src="weather.js?v=29" defer></script><script src="avisos.js?v=29" defer></script><script src="map.js?v=28" defer></script><script src="app.js?v=29" defer></script><script src="reporter.js?v=29" defer></script><script src="reader.js?v=29" defer></script>
+<footer><span data-icon="alert"></span><div><strong>Água na pista?</strong> Nunca atravesse. <span class="extra">A previsão não confirma se a via está liberada.</span></div><button id="openCameras" aria-haspopup="dialog"><span data-icon="camera"></span>Câmeras</button><button id="openNews"><span data-icon="news"></span>Notícias <b id="newsQty"></b></button><button id="openAlerts"><span data-icon="bell"></span><span id="alertLabel">Avisos e vias</span></button></footer>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="modalhead"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="Fechar" data-icon="close"></button></div><div id="content"></div></dialog>
+<script src="track.js?v=29" defer></script><script src="weather.js?v=30" defer></script><script src="avisos.js?v=29" defer></script><script src="map.js?v=30" defer></script><script src="app.js?v=30" defer></script><script src="reporter.js?v=30" defer></script><script src="cameras.js?v=30" defer></script><script src="reader.js?v=30" defer></script>
 </body></html>

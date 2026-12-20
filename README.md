@@ -6,6 +6,12 @@ De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação
 
 ## Leitura
 
+Abra o [mosaico de câmeras](https://mateussfernandess.github.io/radar-da-viagem/#cameras) pelo rodapé. A camada **Câmeras** do mapa agrupa os pontos de observação por cidade de referência. Selecione a data para filtrar o trecho ou uma cidade para abrir seus visores. As duas pontes têm atalhos para boletins e notícias, sem cobertura visual confirmada.
+
+São dez referências em seis grupos. Seis visores mostram imagens e histórico de 24 horas pelo [Windy](https://embed.windy.com/config/webcam), dois usam a incorporação do [OpenCCTV](https://opencctv.org/terms) e dois dão acesso aos vídeos do [FiberCam](https://www.fibernetms.com.br/servicos/fibercam). Em Campo Grande, o panorama do Bahamas também tem link para o [Clima ao Vivo](https://www.climaaovivo.com.br/ms/campo-grande). Os vídeos externos abrem na fonte. Os visores carregam sob demanda e são removidos ao fechar. Não há cópia de fotos no repositório.
+
+Confira a hora da imagem na fonte. A recarga do visor a cada dez minutos com o painel aberto não comprova que houve nova captura. Por precaução, desconsidere cenas sem hora verificável ou com mais de trinta minutos. Uma câmera urbana não mostra as condições de toda a rodovia. A previsão junto às imagens sempre considera as três horas seguintes à consulta, inclusive em datas futuras. A visibilidade é o mínimo das amostras horárias disponíveis do modelo. Imagens e visibilidade não alteram o índice. A tela também destaca avisos e menções regionais das últimas 48 horas, sujeitas à cobertura das fontes.
+
 Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage ao pior índice da aba, mesmo ao consultar um ponto específico. Fica atento em previsões distantes e ao detectar relatos recentes de possíveis impactos ou cobertura parcial. Ele não estima a chance de concluir a viagem. Na MS-162 e MS-164 o painel usa também as posições das pontes sobre os rios Brilhante e Dourados do cadastro da Agesul. Não há medição do nível da água.
 
 - **Agora** considera os intervalos horários que cruzam as próximas três horas em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.

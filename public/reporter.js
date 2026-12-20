@@ -43,6 +43,7 @@ function openBulletin(){
   if(r.partial||incomplete)html+='<p class="note warn">Cobertura parcial · '+[r.rows.some(x=>x.missing||!valid(x.score))?'previsões':'',r.rows.some(x=>!x.noticeOK)?'avisos oficiais':'',incomplete?'notícias':''].filter(Boolean).join(', ')+'.</p>';
   if([0,2,4].includes(day))html+='<div class="notice">MS-164 · Verifique a região de Itamarati e a ponte do rio Dourados no boletim rodoviário antes da passagem.</div>';
   html+='<button class="action" id="reportAlerts">'+icon('bell',17)+' Consultar avisos e rodovias</button>';
+  html+='<h3>Câmeras do trecho</h3><p class="sub">'+esc(cameraBrief(r.rows))+'</p><button class="action" id="reportCameras">'+icon('camera',17)+' Ver imagens atuais</button>';
   html+='<h3>Notícias com referência local</h3>';
   html+=list.length?list.map(x=>'<article><div class="newsmarks">'+x.roads.filter(k=>mainRoads.includes(k)).map(k=>'<b>'+esc(k)+'</b>').join('')+'</div>'+link(x.url,x.title)+'<p class="sub">'+esc(x.source)+' · '+date(x.at)+' às '+time(x.at)+' BRT</p></article>').join(''):'<p class="sub">Sem notícias locais identificadas nesta consulta.</p>';
   html+='<button class="action" id="reportNews">'+icon('news',17)+' Todas as notícias</button>';
@@ -50,6 +51,7 @@ function openBulletin(){
  html+='<p class="note">O repórter considera o trecho inteiro desta aba. Ele fica atento a previsões distantes, cobertura incompleta ou menções recentes a bloqueios e cheias. Uma manchete não confirma a situação da pista. O índice não é a probabilidade de a viagem dar certo.</p>';
  show('Boletim do Leitão Repórter',html,'bulletin');
  if($('reportAlerts'))$('reportAlerts').onclick=alerts;
+ if($('reportCameras'))$('reportCameras').onclick=()=>openCameras();
  if($('reportNews'))$('reportNews').onclick=()=>openRoad()
 }
 $('reporter').onclick=openBulletin;

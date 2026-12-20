@@ -1,0 +1,116 @@
+/* Keep map controls within reach while leaving the route unobstructed. */
+#openCameras,.cam-line,.cam-actions,.cam-weather,.cam-actions button,.cam-weather button,#mapCameras,.cam-bar,.cam-source,.cam-broadcast,.cam-heading,.cam-crossing>div:first-child{display:flex;align-items:center;gap:8px}
+#openCameras{margin-left:auto;color:#caebe9;font-size:.92rem;font-weight:560;padding:8px 10px;border-radius:8px;min-height:38px}
+#openCameras svg,.cam-line svg,#mapCameras svg,.camera-pin svg,.bridge-pin svg,.cam-weather svg{color:var(--tone,var(--aqua))}
+#openNews{margin-left:0}
+#layers button{padding-inline:12px;gap:6px}
+.marker.camera-pin,.marker.bridge-pin{display:flex;align-items:center;gap:6px;min-height:34px;background:#09212cf5;border-color:#489d96;box-shadow:0 2px 8px #001217aa}
+.marker.camera-pin:hover,.marker.bridge-pin:hover{background:#214255}
+.marker.bridge-pin{background:#282519f5;color:#ffe2a9;border-color:#9c8355}
+.marker.camera-pin b,#mapCameras b{margin:0;border-radius:5px;padding:2px 5px;font-size:.79rem;background:#23504f;color:#8cffe7}
+.marker.compact-pin{min-width:34px;justify-content:center;padding-inline:7px;gap:3px}
+#legend.camera-legend{padding:0;border-color:#409184;overflow:hidden}
+#mapCameras{font-size:.88rem;font-weight:600;color:#d3faf3;padding:9px 13px;min-height:40px}
+.cam-line{width:100%;text-align:left;padding:13px 11px;border-radius:8px;font-weight:550;font-size:.94rem;min-height:46px;gap:12px}
+.cam-line+.cam-line{border-top:1px solid var(--line)}
+.cam-line small{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.cam-line:is([data-hub="bri"],[data-hub="dou"]) svg,.cam-crossing>div:first-child svg,.cam-weather button svg{color:#ffcd82}
+#dialog.visual-dialog{width:min(1140px,95vw);max-width:100vw;max-height:92dvh;border-radius:18px}
+.visual-dialog .modalhead{padding:13px 21px}
+.visual-dialog #content{padding:16px 21px 19px;line-height:1.45}
+.cam-bar{gap:14px}
+#camFilter{width:min(340px,50%);font:inherit;color:#e9fffc;background:#162f3e;border:1px solid #436071;border-radius:9px;padding:9px 12px;min-height:43px}
+#camFilter:focus-visible{outline:2px solid var(--aqua)}
+#camTotal{font-size:.91rem;color:var(--aqua);font-weight:600}
+#camReload{margin-left:auto;width:42px;height:42px}
+#camContext{padding:12px 15px;border:1px solid #254758;border-radius:13px;background:linear-gradient(110deg,#133139,#112434);margin-top:13px;display:flex;align-items:center;gap:9px 15px;flex-wrap:wrap}
+.cam-broadcast{flex:1 1 395px;gap:12px;font-size:.9rem}
+.cam-broadcast .pig{flex:0 0 58px}
+.cam-broadcast p{color:#cde1eb;margin-top:2px}
+#camContext strong{color:#8df0dc}
+.cam-actions{flex-wrap:wrap;gap:7px}
+.cam-actions button,.cam-actions a{padding:6px 10px;min-height:34px;border-radius:8px;border:1px solid #3d5966;font-weight:560;font-size:.81rem;color:#cdf9f5;text-decoration:none}
+.cam-actions a{display:inline-flex;align-items:center}
+.cam-actions a:hover{background:#253e4b}
+.cam-hint,#camHint,.cam-caption,.cam-end,#camNetwork{font-size:.82rem;line-height:1.5;color:#aac3d2}
+.cam-hint{width:100%}
+#camNetwork{padding:10px 0 0;color:#ffd881}
+#camHint{margin:13px 0 0}
+#content #camHint strong{color:#f4d396;font-weight:550}
+.cam-caption{margin:5px 0 14px}
+#camGrid,#camCrossings>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#camGrid.cam-pair,#camCrossings>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+#camGrid.cam-pair:has(>:only-child),#camCrossings>div:has(>:only-child){grid-template-columns:minmax(0,1fr);max-width:740px;margin:auto}
+.cam-tile,.cam-crossing{overflow:hidden;min-width:0;background:#0c1722;border:1px solid #2d4758;border-radius:13px;display:flex;flex-direction:column}
+.cam-heading{justify-content:space-between;padding:12px 13px;align-items:flex-start;min-height:70px}
+.cam-heading b{display:block;color:#94e2db;font-weight:550;font-size:.81rem}
+#content .cam-tile h3{font-size:.98rem;line-height:1.24;margin:3px 0 0;font-weight:610}
+.cam-heading small{padding:3px 6px;background:#1b3040;color:#bfd4e6;border-radius:6px;white-space:nowrap;font-size:.74rem}
+.cam-image{width:100%;aspect-ratio:16/9;background:#06101b;min-height:122px}
+.cam-image iframe,.cam-live,.cam-offline{display:block;width:100%;height:100%;border:0}
+.cam-live,.cam-offline{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;font-size:.94rem;text-decoration:none;color:#82e5d7;background:radial-gradient(ellipse at center,#19475488,transparent 75%),repeating-linear-gradient(145deg,#10202b 0 1px,#0a1724 1px 12px)}
+.cam-live small{color:#b0c9d9}
+.cam-live:hover{background-color:#174336;box-shadow:inset 0 0 0 2px #5ce5c1}
+.cam-source,.cam-weather{justify-content:space-between;padding:9px 12px;line-height:1.35;flex-wrap:wrap;font-size:.79rem}
+.cam-source{flex:1;color:#a7bfce}
+.cam-source a{display:inline-block;text-decoration:none;padding:3px 0}
+.cam-source a:hover{text-decoration:underline}
+.cam-source span a{color:#b2c8dd}
+.cam-weather{background:#142838;color:#ccdfec;min-height:39px;font-size:.82rem}
+.cam-weather button{color:#ffd68a;font-weight:600}
+.cam-crossing{padding:14px;gap:6px;align-items:flex-start;font-size:.9rem;background:#1c2227;border-color:#534b3b}
+.cam-crossing .cam-weather{padding:4px 0;background:none;width:100%;min-height:27px}
+.cam-end{padding-top:14px;margin-top:17px;border-top:1px solid #2a4151}
+.cam-end p{margin-top:5px}
+@media(max-width:1130px){
+ #layers button{padding-inline:9px;gap:5px;font-size:.83rem}
+ #camGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ #openCameras,#openAlerts,#openNews{padding:6px;gap:5px;font-size:.83rem}
+ #dialog.visual-dialog{max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #camContext{padding:11px}.cam-broadcast .pig{flex-basis:50px}
+ .visual-dialog .modalhead{padding:10px 15px}
+ .visual-dialog #content{padding:13px 14px 17px}
+ .cam-actions a,.cam-actions button{min-height:39px}
+}
+@media(max-width:670px){
+ #camGrid,#camGrid.cam-pair,#camCrossings>div{grid-template-columns:minmax(0,1fr)}
+ #dialog.visual-dialog{width:min(100vw,550px);border-radius:15px}
+ #camFilter{width:auto;flex:1;min-width:0;padding:8px;font-size:1rem}
+ #camTotal{font-size:.78rem;white-space:nowrap}
+ .cam-heading{min-height:0}
+ .cam-bar{gap:8px}
+ #camHint,.cam-caption{font-size:.8rem}
+ .cam-broadcast{font-size:.85rem;align-items:flex-start}
+ .cam-actions{gap:5px}
+ .cam-actions a,.cam-actions button{padding:6px 8px;font-size:.78rem}
+ .cam-source{font-size:.82rem}
+ .cam-source a{padding:6px 0}
+ #camContext{gap:8px}
+ #openCameras{padding-inline:4px}
+}
+@media(max-width:600px){
+ #layers button{font-size:.8rem;padding-inline:7px}
+ #layers button:not([data-layer="cameras"]) span{display:none}
+ .marker.camera-pin,.marker.bridge-pin{font-size:.78rem;gap:4px;padding:5px 7px}
+ #openNews span,#openAlerts>span:first-child,#newsQty{display:none}
+ footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px;padding-top:4px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+ footer>div{grid-column:1/-1;text-align:center;line-height:18px;font-size:.74rem;color:#f4d396}
+ footer strong{display:inline;color:inherit}
+ #openCameras,#openNews,#openAlerts{margin:0;justify-content:center;width:100%;max-width:none;padding:5px 2px;min-height:40px;white-space:nowrap;font-size:.8rem}
+ #openCameras{border:1px solid #36575a;background:#113234;border-radius:9px}
+ body{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
+}
+@media(max-width:385px){
+ #layers button{padding-inline:5px;font-size:.76rem}
+ #layers button span{display:none}
+ #camTotal{font-size:.74rem}
+ #mapCameras{font-size:.8rem}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:680px){
+ #layers button{font-size:.8rem;padding-inline:6px}
+ #layers button:not([data-layer="cameras"]) span{display:none}
+ #openCameras,#openNews,#openAlerts{min-height:34px;padding:4px 7px}
+ #mapCameras{min-height:33px;padding:5px 8px}
+}

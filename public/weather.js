@@ -37,7 +37,8 @@ function plan(day,now=Date.now(),shift=0){
  })
 }
 const valid=Number.isFinite;
-const fields=['precipitation','precipitation_probability','wind_gusts_10m','weather_code','temperature_2m'];
+const fields=['precipitation','precipitation_probability','wind_gusts_10m','weather_code','temperature_2m','visibility'];
+const validVisibility=v=>valid(v)&&v>=0&&v<=200000;
 function wxURL(list,days=16){
  const params=new URLSearchParams({latitude:list.map(p=>p.lat).join(','),longitude:list.map(p=>p.lon).join(','),hourly:fields.join(','),forecast_days:days,past_days:2,timeformat:'unixtime',timezone:'GMT',wind_speed_unit:'kmh',precipitation_unit:'mm'});
  return 'https://api.open-meteo.com/v1/forecast?'+params
@@ -53,6 +54,10 @@ function normalizeForecast(raw,list,at=Date.now()){
   // A missing or incompatible variable must not erase independent severe signals.
   const units=r.hourly_units||{};
   const series=fields.map((k,j)=>{
+   if(k==='visibility'){
+    const values=units[k]==='m'&&Array.isArray(h[k])?h[k]:[];
+    return Array.from({length:n},(_,x)=>validVisibility(values[x])?values[x]:null)
+   }
    const usable=Array.isArray(h[k])&&(j!==0||units[k]==='mm')&&(j!==2||['km/h','kmh'].includes(units[k]));
    return Array.from({length:n},(_,x)=>{let v=usable?h[k][x]:null;return valid(v)&&(j===4?v>=-80&&v<75:v>=0&&v<=[600,100,500,99][j])?v:null})
   });
@@ -109,7 +114,7 @@ function inspect(slot,data,now=Date.now()){
  let missing=false;
  for(let t=Math.floor(from/H)*H+H;t-H<to;t+=H){
   if(!fresh(wx,now,3*H)){missing=true;continue}
-  let i=(t-wx.start)/H,[rain,prob,wind,code,temp]=wx.series.map(a=>a[i]);
+  let i=(t-wx.start)/H,[rain,prob,wind,code,temp,vis]=wx.series.map(a=>a?.[i]);
   if(![rain,prob,wind,code].some(valid)){missing=true;continue}
   const total=i>=23?wx.series[0].slice(i-23,i+1):[];
   let accum=total.length===24&&total.every(valid)?Math.round(total.reduce((a,b)=>a+b,0)*10)/10:null;
@@ -119,15 +124,18 @@ function inspect(slot,data,now=Date.now()){
    missing=true;
    if(result.score<30){result.score=null;result.reason='Cobertura insuficiente'}
   }
-  hours.push({t,rain,prob,wind,temp,accum,code,...result})
+  hours.push({t,rain,prob,wind,temp,visibility:validVisibility(vis)?vis:null,accum,code,...result})
  }
  const max=k=>{let values=hours.map(h=>h[k]).filter(valid);return values.length?Math.max(...values):null};
  const [rain,prob,wind,accum]=['rain','prob','wind','accum'].map(max);
+ // Visibility is instantaneous. Exclude the last sample if it falls beyond the window.
+ const distances=hours.filter(h=>h.t<=to&&valid(h.visibility)).map(h=>h.visibility);
+ const visibility=distances.length?Math.min(...distances):null;
  const worst=hours.slice().sort((a,b)=>b.score-a.score)[0];
  let calc=risk(rain,accum,wind,prob,hours.some(h=>[95,96,99].includes(h.code)),warning);
  if(!hours.length&&!warning){calc.score=null;calc.reason='Previsão indisponível'}
  if(missing&&valid(calc.score)&&calc.score<30){calc.score=null;calc.reason='Cobertura insuficiente'}
- return {...slot,...calc,rain,prob,wind,accum,temp:worst?.temp??null,peak:worst?.t,hours,warnings,noticeOK,missing,at:wx?.at}
+ return {...slot,...calc,rain,prob,wind,accum,visibility,temp:worst?.temp??null,peak:worst?.t,hours,warnings,noticeOK,missing,at:wx?.at}
 }
 function report(day,data,now=Date.now(),shift=0){
  const rows=plan(day,now,shift).map(slot=>inspect(slot,data,now));

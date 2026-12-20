@@ -7,6 +7,7 @@ function newsCount(){
  $('newsQty').textContent=n>99?'99+':n||'';$('newsQty').hidden=!n;
  $('openNews').title=n+' matérias com referência local nos últimos sete dias';
  if(reports.length)updateReporter();
+ if(modalKey==='cameras')updateCameraWeather();
 }
 function showNews(){
  const all=withinWeek(news);

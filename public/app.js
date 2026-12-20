@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id),fmt=n=>valid(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1}):'–';
 const esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const paths={
+ camera:'M3 6.5h4L9 4h6l2 2.5h4c1 0 1.5.7 1.5 1.5v10c0 1-.5 1.5-1.5 1.5H3c-1 0-1.5-.5-1.5-1.5V8C1.5 7 2 6.5 3 6.5Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M19 9h.1',
+ out:'M14 4h6v6m0-6L10 14M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
  refresh:'M20 10a8 8 0 1 0-1 6 M20 4v6h-6',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.1',
  layers:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',rain:'M5 14A4 4 0 0 1 5 6a6 6 0 0 1 11 1 4 4 0 1 1 2 8 M9 14l-2 5m7-5-3 8m6-4-1 3',
  wind:'M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
@@ -21,11 +23,16 @@ const channels={br:'https://avisos.inmet.gov.br/',py:'https://www.meteorologia.g
 let day=0,selected=-1,layer='risk',reports=[],drawMap=null,loading=false,failed=false,shifts=getStore('shifts',{}),data=getStore('data',{wx:{}}),news=getStore('news',null),last=0;
 let modalKey='',currentRow;
 function show(title,html,key){
+ $('dialog').classList.toggle('visual-dialog',key==='cameras');
  modalKey=key;$('dialogTitle').textContent=title;$('content').innerHTML=html;
  if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
 }
 $('close').onclick=()=>$('dialog').close();$('dialog').onclick=e=>{if(e.target===$('dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
-$('dialog').onclose=()=>modalKey='';
+$('dialog').onclose=()=>{
+ if($('dialog').open)return;
+ if(modalKey==='cameras')$('content').replaceChildren();
+ modalKey=''
+};
 function makeGauge(v){
  const tone=colors[level(v)],svg='<svg viewBox="0 0 120 120" aria-hidden="true">'+
  Array.from({length:41},(_,j)=>'<path d="M60 6v10" transform="rotate('+(-135+6.75*j)+' 60 60)" stroke="'+(valid(v)&&j<=.4*v?tone:'#304458')+'" stroke-width="3.25" stroke-linecap="round"/>').join('')+'</svg>';
@@ -57,7 +64,10 @@ function choose(i,open=false){
  if(el){const parent=el.parentElement;if(parent.scrollHeight>parent.clientHeight)parent.scrollTop=el.offsetTop-parent.offsetTop-parent.clientHeight/2+el.offsetHeight/2}
  if(open)detail(currentRow)
 }
-$('stations').onclick=e=>{let b=e.target.closest('.row');if(b)choose(+b.dataset.i,true)};
+$('stations').onclick=e=>{
+ const cam=e.target.closest('[data-hub]');if(cam)return openCameras(cam.dataset.hub);
+ const b=e.target.closest('.row');if(b)choose(+b.dataset.i,true)
+};
 $('layers').onclick=e=>{let b=e.target.closest('button');if(!b)return;layer=b.dataset.layer;[...$('layers').children].forEach(el=>el.setAttribute('aria-pressed',el===b));render()};
 function status(now){
  const stamps=points.map(p=>data.wx?.[p.id]?.at).filter(valid),latest=stamps.length?Math.max(...stamps):null;
@@ -92,10 +102,11 @@ function render(reset=false){
  $('hourDetail').onclick=()=>detail(row);if($('adjust'))$('adjust').onclick=adjust;if($('aboutScore'))$('aboutScore').onclick=help;
  if($('backMax'))$('backMax').onclick=()=>choose(-1);if($('warnDetail'))$('warnDetail').onclick=alerts;
  const scroll=reset?0:$('stations').querySelector('.list')?.scrollTop||0;
- $('stations').innerHTML='<div class="between sticky"><b>Pontos do trecho</b><span class="sub">'+(day?'Hora local · ':'')+'Chuva 1 h · Índice</span></div><div class="list">'+r.rows.map(a=>
+ $('stations').innerHTML=layer==='cameras'?cameraStations(r.rows):'<div class="between sticky"><b>Pontos do trecho</b><span class="sub">'+(day?'Hora local · ':'')+'Chuva 1 h · Índice</span></div><div class="list">'+r.rows.map(a=>
   '<button data-i="'+a.ix+'" class="row '+(a.ix===focus?'sel':'')+'" style="--tone:'+colors[level(a.score)]+'"><i class="track"></i><span><strong>'+a.p.name+'</strong><small>'+a.p.uf+' · '+(day?(day===3?localRange(a):'~'+time(a.eta,a.p.offset)+(date(a.eta,a.p.offset)!==date(t1.eta,t1.p.offset)?' ('+date(a.eta,a.p.offset)+')':'')):classes[level(a.score)])+(a.warnings.length?' · Aviso':'')+'</small></span><span class="rain">'+fmt(a.rain)+' mm</span><span class="num">'+(a.score??'–')+'</span></button>').join('')+'</div>';
  $('stations').querySelector('.list').scrollTop=scroll;
  updateReporter();
+ if(modalKey==='cameras')updateCameraWeather();
  if(drawMap)drawMap(r.rows,day,focus,layer,reset)
 }
 function detail(r){
@@ -112,6 +123,10 @@ function detail(r){
   $('content').insertAdjacentHTML('afterbegin','<p><button class="action" id="related">'+icon('news',16)+' Notícias da '+road+'</button></p>'+
    (['bri','dou'].includes(r.p.id)?'<p class="sub">'+link(route.references.at(-1),'Agesul · '+road+' km '+(r.p.id==='bri'?'156,4':'65,2'))+'. A previsão não mede o nível do rio ou a condição da ponte.</p>':''));
   $('related').onclick=()=>openRoad(road)
+ }
+ if(camerasAt(r.p.id).length||bridgeRoads[r.p.id]){
+  $('content').insertAdjacentHTML('afterbegin','<button class="action" id="cameraHere">'+icon('camera',16)+(bridgeRoads[r.p.id]?'Sem câmera na ponte · ver boletins':'Ver câmeras da cidade')+'</button>');
+  $('cameraHere').onclick=()=>openCameras(r.p.id)
  }
 }
 function adjust(){
@@ -171,6 +186,8 @@ async function refresh(force=false){
 $('refresh').onclick=()=>refresh(true);
 function start(){
  loading=true;render();loading=false;newsCount();
+ if(location.hash==='#cameras')openCameras();
+ window.addEventListener('hashchange',()=>{if(location.hash==='#cameras')openCameras()});
  mountMap(i=>choose(i,true)).then(fn=>{drawMap=fn;render(true)}).catch(e=>{console.error(e);$('loader').hidden=false;$('loader').textContent='Mapa indisponível. Consulte a lista de pontos.'});
  refresh();setInterval(()=>{if(!document.hidden){if(Date.now()-last>595000)refresh();else render()}},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(Date.now()-last>300000)refresh()}});
