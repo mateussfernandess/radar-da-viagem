@@ -7,7 +7,7 @@ permissions:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v5
         with:
@@ -15,29 +15,49 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Testar horários, risco e notícias
+      - name: Conferir página, percurso, camadas e produtos públicos
         run: |
-          node test.mjs
-          node test-estrada.mjs
-          node test-news.mjs
-          for f in public/*.js; do node --check "$f"; done
-      - name: Coletar e validar previsões e avisos
-        run: node pipeline.mjs
-      - name: Pesquisar as rodovias em feeds de notícias
-        env:
-          NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json
-        run: node news.mjs
-      - name: Recortar imagens das pontes sem bloquear os avisos
-        timeout-minutes: 3
-        run: |
-          python3 -m venv "$RUNNER_TEMP/sat"
-          source "$RUNNER_TEMP/sat/bin/activate"
-          python -m pip install --only-binary=:all: --retries 1 --timeout 12 -q 'numpy>=2,<3' 'rasterio>=1.4,<2' 'Pillow>=12,<14' 'netCDF4>=1.7,<2' 'pyproj>=3.7,<4'
-          python -B goes_bridge.py --test
-          timeout -k 2s 120s python -uB satellite.py
-      - name: Conferir imagens brasileiras, radar e cobertura do mapa de cheias
-        timeout-minutes: 3
-        run: |
-          source "$RUNNER_TEMP/sat/bin/activate"
-          python -B -c 'import inpe, sar, gfm; inpe.test(); sar.test(); gfm.test()'
-          timeout -k 2s 140s python -uB detail.py
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import assert from 'node:assert/strict'
+          const url='https://mateussfernandess.github.io/radar-da-viagem/'
+          const get=async path=>{
+            const res=await fetch(url+path+'?v=34&check='+Date.now(),{signal:AbortSignal.timeout(20000)})
+            if(!res.ok)throw Error(path+' HTTP '+res.status)
+            return await res.text()
+          }
+          for(let j=0;j<13;j++){
+            try{if((await get('')).includes('Santana dos Montes'))break}catch{}
+            await new Promise(r=>setTimeout(r,12000))
+          }
+          for(const f of ['index.html','track.js','route.json','app.js','weather.js','avisos.js','map.js','reporter.js','cameras.js','satellite.js','reader.js','style.css','cameras.css']){
+            const online=await get(f==='index.html'?'':f)
+            assert.ok(online===fs.readFileSync('public/'+f,'utf8'),'conteúdo divergente em '+f)
+          }
+          const route=JSON.parse(await get('route.json'))
+          const [d,n,e,s,t]=await Promise.all(['dados','noticias','estrada','satellite/bridges','satellite/detail'].map(async k=>JSON.parse(await get(k+'.json'))))
+          console.log('SITE',route.points.length,'pontos',route.days.map(l=>l.times[0]).join(','),Object.keys(d.wx).length,'previsões','INMET',d.br.ok,'avisos',d.br.items.length)
+          console.log('SITE notícias',n.itinerary,n.feeds,n.totalFeeds,n.items.length,'central',e.leg,e.points.length,e.partial)
+          console.log('SITE índices',JSON.stringify(d.summary.map(i=>[i.day,i.score,i.point,i.partial])))
+          console.log('SITE avisos',JSON.stringify(d.br.items.slice(0,6).map(i=>[i.title,i.level,i.end,i.ids])))
+          for (const p of ['grande','francisco']){
+            for(const frame of [s.sites[p]?.latest,s.sites[p]?.clear,s.sites[p]?.goes,t.sites[p]?.gfm]){
+              if(!frame?.file)continue
+              assert.ok(/^(?:grande|francisco)-[a-z0-9-]+\.(jpg|png)$/.test(frame.file))
+              const res=await fetch(url+'satellite/'+frame.file,{signal:AbortSignal.timeout(12000)})
+              assert.ok(res.ok&&(await res.arrayBuffer()).byteLength>50,frame.file)
+              console.log('FOTO',frame.file)
+            }
+          }
+          assert.equal(n.itinerary,'sudeste-2627')
+          assert.equal(d.v,2)
+          assert.equal(d.summary.length,7)
+          assert.equal(route.points.length,43)
+          assert.equal(e.points.length,43)
+          for(const x of [s,t]){
+            const str=JSON.stringify(x)
+            for(const k of ['grande','francisco']) assert.ok(str.includes('"'+k+'"'))
+            console.log('SITE satélite',Object.keys(x),str.match(/(?:grande|francisco)-[\w-]+\.(?:jpg|png)/g))
+          }
+          console.log('SITE OK',new Date(d.at).toISOString())
+          JS
