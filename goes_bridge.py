@@ -88,12 +88,13 @@ def _project(proj, lon, lat):
                               lon_0=float(proj.longitude_of_projection_origin),
                               a=float(proj.semi_major_axis), b=float(proj.semi_minor_axis),
                               units="m"))
-    to_utm = Transformer.from_crs(4326, 32721, always_xy=True)
+    local_grid = 32701+int((lon+180)//6)
+    to_utm = Transformer.from_crs(4326, local_grid, always_xy=True)
     cx, cy = to_utm.transform(lon, lat, errcheck=True)
     # Centros de pixels de 500 m. A grade de saída não aumenta a resolução do ABI.
     offsets = (np.arange(400) - 199.5) * 500
     east, north = np.meshgrid(cx + offsets, cy - offsets)
-    x, y = Transformer.from_crs(32721, geos, always_xy=True).transform(east, north, errcheck=True)
+    x, y = Transformer.from_crs(local_grid, geos, always_xy=True).transform(east, north, errcheck=True)
     return x / height, y / height  # ângulos de varredura do ABI em radianos
 
 
@@ -203,9 +204,10 @@ def _test():
         proj = SimpleNamespace(perspective_point_height=35786023., sweep_angle_axis="x",
                                longitude_of_projection_origin=-75., semi_major_axis=6378137.,
                                semi_minor_axis=6356752.31414)
-        x, y = _project(proj, -55.15981, -21.4)
-        assert x.shape == y.shape == (400, 400)
-        assert 0 < x[200, 0] < x[200, -1] < 0.15 and -0.15 < y[-1, 200] < y[0, 200] < 0
+        for lon, lat in [(-47.78545,-19.98341),(-45.25003,-18.18861)]:
+            x, y = _project(proj, lon, lat)
+            assert x.shape == y.shape == (400, 400)
+            assert 0 < x[200, 0] < x[200, -1] < 0.15 and -0.15 < y[-1, 200] < y[0, 200] < 0
     print("GOES-19: testes locais concluídos.")
 
 

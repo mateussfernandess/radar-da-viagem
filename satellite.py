@@ -13,8 +13,28 @@ from PIL import Image
 DAY = 86_400_000
 OUT = Path('public/satellite')
 PREVIOUS = 'https://mateussfernandess.github.io/radar-da-viagem/satellite/'
-route = json.loads(Path('public/route.json').read_text(encoding='utf-8'))
-SITES = {name: tuple(route['coordinates'][ix]) for name, ix in [('bri', 219), ('dou', 229)]}
+route = json.loads((Path(__file__).resolve().parent/'public/route.json').read_text(encoding='utf-8'))
+
+
+def route_sites(geo):
+    result = {}
+    for key, value in geo.get('sites', {}).items():
+        idx = value['idx']
+        if not re.fullmatch('[a-z][a-z0-9]{1,24}', key) or type(idx) is not int or idx < 0:
+            raise ValueError('invalid site')
+        lon, lat = geo['coordinates'][idx]
+        if not (-52 < lon < -42 and -25 < lat < -15):
+            raise ValueError('site outside route corridor')
+        result[key] = (lon, lat)
+    return result
+
+
+def utm_code(lon):
+    # All sites are in the Southern Hemisphere. Use each point's local WGS 84 zone.
+    return 32701+int((lon+180)//6)
+
+
+SITES = route_sites(route)
 BUCKETS = ('e84-earth-search-sentinel-data', 'sentinel-cogs')
 NOW = int(time()*1000)
 EARTH = 'https://earth-search.aws.element84.com/v1'
@@ -73,8 +93,8 @@ def crop(url, point, mask=False):
             if src.crs is None or not src.crs.is_projected or not np.allclose(src.res,(step,step)):
                 raise ValueError('unexpected image resolution')
             x,y = transform('EPSG:4326',src.crs,[point[0]],[point[1]])
-            row,col = src.index(x[0],y[0])
-            r,c = int(row)-size//2,int(col)-size//2
+            col,row = ~src.transform*(x[0],y[0])
+            r,c = round(row)-size//2,round(col)-size//2
             if min(r,c)<0 or r+size>src.height or c+size>src.width:
                 raise ValueError('tile edge')
             return src.read(1 if mask else [1,2,3],window=Window(c,r,size,size))
@@ -196,8 +216,11 @@ def acquire():
 
 
 def test():
-    for key,lon,lat in [('bri',-55.15981,-21.48368),('dou',-55.51122,-22.11311)]:
-        assert SITES[key]==(lon,lat)
+    assert set(SITES)=={'grande','francisco'} and len(set(SITES.values()))==len(SITES)
+    assert utm_code(-48.1)==32722 and utm_code(-47.79)==32723
+    for key,point in SITES.items():
+        assert tuple(route['coordinates'][route['sites'][key]['idx']])==point
+        assert utm_code(point[0]) in (32722,32723)
     assert object_url('s3://sentinel-cogs/21/K/test.tif').startswith('https://sentinel-cogs.s3.')
     for invalid in ['s3://wrong/test.tif','http://example.org/test.tif','s3://sentinel-cogs/../x.tif']:
         try:

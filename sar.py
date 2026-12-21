@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 import numpy as np
 from PIL import Image
+from satellite import SITES, utm_code
 
 API = 'https://planetarycomputer.microsoft.com/api/'
 STAC = API + 'stac/v1/'
@@ -85,7 +86,7 @@ def _crop(src, point):
     from rasterio.transform import from_origin
     from rasterio.warp import Resampling, reproject, transform, transform_bounds
     from rasterio.windows import Window, from_bounds
-    target = 'EPSG:32721'
+    target = 'EPSG:'+str(utm_code(point[0]))
     if not src.crs or not src.crs.is_projected or not np.allclose(src.res, (10, 10)):
         raise ValueError('Unexpected grid')
     x, y = transform('EPSG:4326', target, [point[0]], [point[1]])
@@ -151,7 +152,7 @@ def _fetch(site, point, out, scenes, deadline):
 
 
 def fetch_sar(site, point, out):
-    if site not in ('dou', 'bri'):
+    if SITES.get(site)!=tuple(point):
         return {}
     deadline = monotonic()+42
     try:
@@ -189,7 +190,7 @@ def test():
     scenes = [first, first, dict(first, track=('S1C',101,'descending','IW'), at=first['at']-DAY), last]
     with TemporaryDirectory() as d, patch('subprocess.run') as runner:
         runner.return_value = subprocess.CompletedProcess([], 0, display.tobytes())
-        frames = _fetch('bri', (-55,-21), Path(d), scenes, monotonic()+30)
+        frames = _fetch('grande', (-47.78545,-19.98341), Path(d), scenes, monotonic()+30)
         assert frames['prior']['at'] == last['at'] and runner.call_count == 2
         assert 'href' not in json.dumps(frames)
         assert all((Path(d)/f['file']).exists() for f in frames.values())
@@ -200,10 +201,10 @@ def test():
     except ImportError:
         print('Teste da grade UTM depende do rasterio.')
     else:
-        point = (-55.51122,-22.11311)
-        xs,ys = transform('EPSG:4326','EPSG:32721',[point[0]],[point[1]])
+        point = (-45.25003,-18.18861)
+        xs,ys = transform('EPSG:4326','EPSG:32723',[point[0]],[point[1]])
         with MemoryFile() as mem:
-            with mem.open(driver='GTiff',width=600,height=600,count=1,dtype='float32',crs='EPSG:32721',
+            with mem.open(driver='GTiff',width=600,height=600,count=1,dtype='float32',crs='EPSG:32723',
                           transform=from_origin(xs[0]-3000,ys[0]+3000,10,10),nodata=-32768) as src:
                 arr=np.full((600,600),.01,dtype='float32')
                 arr[295:305,295:305]=1.1

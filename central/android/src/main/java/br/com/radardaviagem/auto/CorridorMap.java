@@ -112,9 +112,14 @@ final class CorridorMap implements SurfaceCallback {
             Forecast.Site s = sites.get(i);
             xs[i] = area.centerX() + (float) ((s.lon() - (east + west) / 2) * cos * scale);
             ys[i] = area.centerY() - (float) ((s.lat() - (north + south) / 2) * scale);
-            if (i == 0) line.moveTo(xs[i], ys[i]);
-            else line.lineTo(xs[i], ys[i]);
             if (s.name().equals(forecast.point()) && forecast.score().equals(s.score())) focus = i;
+        }
+        List<Integer> path = forecast.path();
+        int first = path.get(0), last = path.get(path.size() - 1);
+        line.moveTo(xs[first], ys[first]);
+        for (int j = 1; j < path.size(); j++) {
+            int i = path.get(j);
+            line.lineTo(xs[i], ys[i]);
         }
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeJoin(Paint.Join.ROUND);
@@ -135,12 +140,17 @@ final class CorridorMap implements SurfaceCallback {
         p.setColor(paper);
         c.drawText(String.valueOf(forecast.score()), xs[focus], ys[focus] - (p.ascent() + p.descent()) / 2, p);
 
-        int last = sites.size() - 1;
         p.setColor(ink);
         if (area.height() >= 110 * dp && area.width() >= 88 * dp) {
-            int top = ys[0] <= ys[last] ? 0 : last, bottom = last - top;
+            int top = ys[first] <= ys[last] ? first : last, bottom = top == first ? last : first;
+            if (first == last) {
+                for (int i : path) {
+                    if (ys[i] < ys[top]) top = i;
+                    if (ys[i] > ys[bottom]) bottom = i;
+                }
+            }
             label(c, p, area, sites.get(top).name(), xs[top], area.top + 26 * dp);
-            if (last > 0) label(c, p, area, sites.get(bottom).name(), xs[bottom], area.bottom - 13 * dp);
+            if (top != bottom) label(c, p, area, sites.get(bottom).name(), xs[bottom], area.bottom - 13 * dp);
         }
     }
 

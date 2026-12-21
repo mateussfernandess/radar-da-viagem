@@ -7,12 +7,37 @@ permissions:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python -uB vias.py
-      - run: node test-news.mjs && node news.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Testar horários, risco e notícias
+        run: |
+          node test.mjs
+          node test-estrada.mjs
+          node test-news.mjs
+          for f in public/*.js; do node --check "$f"; done
+      - name: Coletar e validar previsões e avisos
+        run: node pipeline.mjs
+      - name: Pesquisar as rodovias em feeds de notícias
         env:
           NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json
+        run: node news.mjs
+      - name: Recortar imagens das pontes sem bloquear os avisos
+        timeout-minutes: 3
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sat"
+          source "$RUNNER_TEMP/sat/bin/activate"
+          python -m pip install --only-binary=:all: --retries 1 --timeout 12 -q 'numpy>=2,<3' 'rasterio>=1.4,<2' 'Pillow>=12,<14' 'netCDF4>=1.7,<2' 'pyproj>=3.7,<4'
+          python -B goes_bridge.py --test
+          timeout -k 2s 120s python -uB satellite.py
+      - name: Conferir imagens brasileiras, radar e cobertura do mapa de cheias
+        timeout-minutes: 3
+        run: |
+          source "$RUNNER_TEMP/sat/bin/activate"
+          python -B -c 'import inpe, sar, gfm; inpe.test(); sar.test(); gfm.test()'
+          timeout -k 2s 140s python -uB detail.py

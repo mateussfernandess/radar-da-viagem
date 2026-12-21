@@ -1,4 +1,4 @@
-"""Dated Copernicus EMS flood classifications for the two MS crossings.
+"""Dated Copernicus EMS flood classifications for the monitored crossings.
 
 The 20 m cells describe the surrounding land, never road or bridge status.
 Source: https://stac.eodc.eu/api/v1/collections/GFM
@@ -13,13 +13,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
 from PIL import Image
+from satellite import SITES, utm_code
 
 API = 'https://stac.eodc.eu/api/v1'
 ITEMS = API + '/collections/GFM/items/'
 LAYERS = ('ensemble_flood_extent', 'reference_water_mask', 'exclusion_mask')
 DAY = 86_400_000
 SIZE = 200  # 4 km square, 20 m cells
-ZONE = 'EPSG:32721'
 PALETTE = np.array([
     [13, 25, 38],     # sem dados
     [98, 87, 105],    # área excluída
@@ -85,8 +85,9 @@ def _search(point, now):
 def _grid(point):
     from rasterio.transform import from_origin
     from rasterio.warp import transform
-    x, y = transform('EPSG:4326', ZONE, [point[0]], [point[1]])
-    return from_origin(x[0]-2000, y[0]+2000, 20, 20)
+    zone = 'EPSG:'+str(utm_code(point[0]))
+    x, y = transform('EPSG:4326', zone, [point[0]], [point[1]])
+    return zone, from_origin(x[0]-2000, y[0]+2000, 20, 20)
 
 
 def _warp(src, grid):
@@ -96,7 +97,7 @@ def _warp(src, grid):
             or not np.allclose(src.res, (20, 20), atol=.01)):
         raise ValueError('grid')
     # Equi7 tiles must be resampled to the exact same UTM footprint for each layer.
-    with WarpedVRT(src, crs=ZONE, transform=grid, width=SIZE, height=SIZE,
+    with WarpedVRT(src, crs=grid[0], transform=grid[1], width=SIZE, height=SIZE,
                    resampling=Resampling.nearest, src_nodata=255, nodata=255) as vrt:
         return vrt.read(1)
 
@@ -134,7 +135,7 @@ def _classify(flood, reference, exclusion):
 
 def fetch_gfm(site, point, out):
     """Return a frame or None. Never infer missing flood observations or log remote URLs."""
-    if site not in ('bri', 'dou') or not (-56 < point[0] < -55 and -23 < point[1] < -21):
+    if SITES.get(site)!=tuple(point):
         return None
     deadline = monotonic()+24
     try:
@@ -202,10 +203,10 @@ def test():
     except ImportError:
         print('GFM testes de catálogo e máscara OK. Projeção requer rasterio.')
         return
-    grid = _grid((-55.51122, -22.11311))
+    grid = _grid((-45.25003,-18.18861))
     with MemoryFile() as mem:
         with mem.open(driver='GTiff', width=SIZE, height=SIZE, count=1, dtype='uint8',
-                      crs=ZONE, transform=grid, nodata=255) as dst:
+                      crs=grid[0], transform=grid[1], nodata=255) as dst:
             dst.write(mask, 1)
         with mem.open() as src:
             assert np.array_equal(_warp(src, grid), mask)

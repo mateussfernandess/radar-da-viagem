@@ -1,35 +1,22 @@
 // Model data in UTC. Intervals are identified by their ending timestamp.
 const H=3600000, M=60000;
-const points=[
-['bsb','Brasília','DF',5300108,0],['ale','Alexânia','GO',5200308,21],['ana','Anápolis','GO',5201108,41],
-['gyn','Goiânia','GO',5208707,54],['gua','Guapó','GO',5209200,63],['ind','Indiara','GO',5209952,78],
-['acr','Acreúna','GO',5200134,90],['rio','Rio Verde','GO',5218805,102],['jat','Jataí','GO',5211909,116],
-['ser','Serranópolis','GO',5220504,126],['cha','Chapadão do Sul','MS',5002951,149],['par','Paraíso das Águas','MS',5006275,156],
-['cam','Camapuã','MS',5002605,175],['ban','Bandeirantes','MS',5001508,187],['cgr','Campo Grande','MS',5002704,200],
-['sid','Sidrolândia','MS',5007901,216],['bri','Ponte do rio Brilhante','MS',5005400,219],['mar','Maracaju','MS',5005400,220],
-['dou','Ponte do rio Dourados','MS',5006606,229],['ita','Nova Itamarati','MS',5006606,230],
-['pon','Ponta Porã','MS',5006606,231],['pjc','Pedro Juan Caballero','PY','',232]
-].map(([id,name,uf,code,idx])=>{
+const points=route.points.map(({id,name,uf,code,idx,codes=[],road})=>{
  const [lon,lat]=route.coordinates[idx];
- return {id,name,uf,code:String(code),idx,lon,lat,offset:uf==='MS'?4:3}
+ return {id,name,uf,code:String(code),codes,idx,lon,lat,road,offset:3}
 });
 const indices=Object.fromEntries(points.map((p,i)=>[p.id,i]));
 const legs=[
- {name:'Rota completa',short:'Agora',sub:'Próximas 3 h',pins:[0,3,7,8,10,14,20],start:0,times:points.map(()=>0)},
- {name:'Brasília a Jataí',short:'Brasília · Jataí',sub:'Via Guapó',pins:[0,3,4,7,8],start:0,times:[480,545,590,635,660,735,800,870,960]},
- {name:'Jataí a Ponta Porã',short:'Jataí · Ponta Porã',sub:'Via Chapadão do Sul',pins:[8,10,12,14,15,18,20],start:8,times:[360,410,570,640,765,820,870,960,1015,1030,1125,1140,1200]},
- {name:'Fronteira a pé',short:'Pedro Juan Caballero',sub:'Passeio a pé',pins:[20,21],start:20,times:[480,600],until:[1200,1080]},
- {name:'Ponta Porã a Campo Grande',short:'Ponta Porã · Campo Grande',sub:'Via Sidrolândia',pins:[20,19,18,17,16,15,14],start:20,rev:true,times:[360,425,435,490,505,555,660]},
- {name:'Campo Grande a Brasília',short:'Campo Grande · Brasília',sub:'Via Jataí',pins:[14,12,10,8,7,3,0],start:14,rev:true,times:[480,540,605,725,800,960,1020,1090,1160,1210,1260,1290,1340,1390,1450]}
-];
-const day0=Date.UTC(2026,11,28),daynames=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+ {name:'Rota completa',short:'Agora',sub:'Próximas 3 h',pins:['bsb','udi','rib','sp','lav','op','stm','bh','francisco','ptu'],ids:points.map(p=>p.id),times:points.map(()=>0),roads:[]},
+ ...route.days
+].map(l=>({...l,pins:l.pins.map(id=>indices[id]).filter(Number.isInteger)}));
+const day0=Date.UTC(2026,11,27),daynames=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const pad=n=>String(n).padStart(2,'0');
 function time(t,offset=3){const d=new Date(t-offset*H);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())}
 function date(t,offset=3){const d=new Date(t-offset*H);return pad(d.getUTCDate())+'/'+pad(1+d.getUTCMonth())}
 function plan(day,now=Date.now(),shift=0){
  const l=legs[day],start=day0+24*H*(day-1);
  return l.times.map((minutes,i)=>{
-   const ix=l.start+(l.rev?-i:i),p=points[ix];
+   const ix=indices[l.ids[i]],p=points[ix];
    const eta=day?start+(minutes+shift)*M+p.offset*H:now;
    const from=day?(l.until?eta:eta-H):now;
    const to=day?(l.until?start+(l.until[i]+shift)*M+p.offset*H:eta+H):from+3*H;
@@ -107,7 +94,7 @@ function liveWarnings(source,now=Date.now()){
  return source.items.filter(a=>a.end>now&&fresh({at:a.at??source.at},now,90*M))
 }
 function inspect(slot,data,now=Date.now()){
- const {from,to,p}=slot,wx=data.wx?.[p.id],source=data[p.uf==='PY'?'py':'br'];
+ const {from,to,p}=slot,wx=data.wx?.[p.id],source=data.br;
  const noticeOK=!!(fresh(source,now,90*M)&&source.ok&&Array.isArray(source.items));
  const warnings=liveWarnings(source,now).filter(a=>a.ids.includes(p.id)&&a.start<to&&a.end>from);
  const warning=Math.max(0,...warnings.map(m=>m.level)), hours=[];
@@ -162,7 +149,7 @@ function mergeWarnings(a,b){
 function mergeData(a,b){
  const next={wx:{...a.wx}};
  for(let p of points){let w=b.wx?.[p.id];if(w&&w.at>(next.wx[p.id]?.at||0))next.wx[p.id]=w}
- for(let k of ['br','py'])next[k]=mergeWarnings(a[k],b[k]);
+ for(let k of ['br'])next[k]=mergeWarnings(a[k],b[k]);
  return next
 }
 

@@ -12,6 +12,14 @@ async function mountMap(pick){
    return (height(x,y)*(1-f)+height(x+1,y)*f)*(1-g)+(height(x,y+1)*(1-f)+height(x+1,y+1)*f)*g
  }
  const alt=m=>m*.000185;
+ // Street-scale views use actual height proportions instead of the regional exaggeration.
+ const relief=()=>legs[day].walk?1/(111000*.000185):1;
+ const mapHeight=(lon,lat)=>alt(elev(lon,lat))*relief();
+ function segment(coords){
+  if(!day)return coords;
+  const [start,end]=legs[day].span;
+  return coords.slice(start,end+1)
+ }
  let tex=document.createElement('canvas');tex.width=2*W;tex.height=2*N;
  const tx=tex.getContext('2d'),pic=tx.createImageData(tex.width,tex.height);
  // Shade the measured slope. Vertical exaggeration is for readability only.
@@ -40,18 +48,22 @@ async function mountMap(pick){
  const loc=(lon,lat)=>[(lon+51.5)*xstep,-19.5-lat];
  function screen(lon,lat){
   const [x,y]=loc(lon,lat);
-  return [w/2+(x-cx)*s,originY+((y-cy)*cos-alt(elev(lon,lat))*sin)*s]
+  return [w/2+(x-cx)*s,originY+((y-cy)*cos-mapHeight(lon,lat)*sin)*s]
  }
  function fit(reset=true){
   if(!rows.length)return;
-  let list=rows.map(r=>loc(r.p.lon,r.p.lat)),xs=list.map(l=>l[0]),ys=list.map(l=>l[1]);
-  const mx=Math.max(...xs),nx=Math.min(...xs),my=Math.max(...ys),ny=Math.min(...ys);
   cos=tilt?Math.cos(.64):1;sin=tilt?Math.sin(.64):0;
-  // Leave room on the right for the zoom buttons and the selected point's ring.
-  const spare=140,py=h<440?145:175;
-  const unit=Math.max(15,Math.min((w-spare)/Math.max(mx-nx,.115),(h-py)/Math.max((my-ny)*cos,.12)));
+  const track=segment(route.coordinates),walk=legs[day].walk;
+  let nx=Infinity,mx=-Infinity,ny=Infinity,my=-Infinity;
+  // Enclose road bends as well as all stations, even on a return via the same city.
+  for(const [lon,lat] of track.concat(rows.map(r=>[r.p.lon,r.p.lat]))){
+   const [x,y]=loc(lon,lat),v=y-mapHeight(lon,lat)*sin/cos;
+   nx=Math.min(nx,x);mx=Math.max(mx,x);ny=Math.min(ny,v);my=Math.max(my,v)
+  }
+  const spare=140,py=h<440?145:175,minSpan=walk ? .009 : .10;
+  const unit=Math.max(15,Math.min((w-spare)/Math.max(mx-nx,minSpan),(h-py)/Math.max((my-ny)*cos,minSpan)));
   if(reset){cx=(mx+nx)/2;cy=(my+ny)/2;z=1}
-  s=z*unit;originY=h*.52+alt(elev(cx/xstep-51.5,-19.5-cy))*sin*s;
+  s=z*unit;originY=h*.52;
   redraw=true;draw();
  }
  function size(){
@@ -63,6 +75,7 @@ async function mountMap(pick){
  }
  function terrain(){
   if(renderer){
+   mesh.scale.y=relief();
    const dy=(originY-h/2)/s;
    camera.left=-w/2/s;camera.right=w/2/s;camera.top=h/2/s;camera.bottom=-h/2/s;
    camera.position.set(cx,cos*80+dy*sin,cy+sin*80-dy*cos);
@@ -72,7 +85,7 @@ async function mountMap(pick){
    const [x,y]=screen(-61,-12);flat.clearRect(0,0,w,h);flat.drawImage(tex,x,y,19*xstep*s,15*s)
   }
  }
- const nameLat=[['GOIÁS',-49.8,-15.88],['MATO GROSSO',-54.8,-16.95],['MATO GROSSO DO SUL',-54.8,-19.18],['PARAGUAI',-56.8,-22.6],['MINAS GERAIS',-48.1,-19.18],['SÃO PAULO',-50.8,-21.54]];
+ const nameLat=[['DF',-47.66,-15.73],['GOIÁS',-49.22,-17.38],['MINAS GERAIS',-45.92,-19.32],['SÃO PAULO',-48.26,-22.46]];
  function stroke(pts,color,width,dash=[]){
   if(!pts?.length)return;
   c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);
@@ -84,11 +97,12 @@ async function mountMap(pick){
  }
  function field(){
   c.clearRect(0,0,w,h);
-  if(limits)for(let [k,col,width,pattern] of [['rivers','#5baed364',1,[]],['states','#b2d9e286',1.1,[5,5]],['countries','#c7f0e8aa',1.5,[8,4]]]){
+  if(limits&&!legs[day].walk)for(let [k,col,width,pattern] of [['rivers','#5baed364',1,[]],['states','#b2d9e286',1.1,[5,5]],['countries','#c7f0e8aa',1.5,[8,4]]]){
    for(let line of limits[k])stroke(line.map(v=>screen(...v)),col,width,pattern)
   }
-  const step=s>800?.02:s>320?.2:s>110?1:2;
-  for(let x=-8;x<=8;x+=step)for(let y=-7;y<=7;y+=step){
+  // Iterate only over visible grid intersections, including during pinch zoom.
+  const step=2**Math.round(Math.log2(88/s)),left=cx-w/(2*s),top=cy-originY/(s*cos);
+  for(let x=Math.ceil(left/step)*step;x<=left+w/s;x+=step)for(let y=Math.ceil(top/step)*step;y<=top+h/(s*cos);y+=step){
     const a=w/2+(x-cx)*s,b=originY+(y-cy)*s*cos;
     if(a<0||b<0||a>w||b>h)continue;
     c.fillStyle='#bcfbff36';c.fillRect(a-3,b,7,1);c.fillRect(a,b-3,1,7)
@@ -98,13 +112,13 @@ async function mountMap(pick){
   for(let [n,lon,lat] of nameLat){
    const [x,y]=screen(lon,lat);if(x>40&&x<w-40&&y>64&&y<h-50&&rows.every(r=>{let [a,b]=screen(r.p.lon,r.p.lat);return Math.abs(a-x)>88||Math.abs(b-y)>26}))label(x,y,n)
   }
-  let coords=route.coordinates.map(v=>screen(...v));
-  const a=rows[0].p.idx,b=rows.at(-1).p.idx,track=coords.slice(Math.min(a,b),Math.max(a,b)+1);
-  if(a>b)track.reverse();
-  stroke(coords,'#abcfca88',1.8,[3,6]);
-  stroke(track,'#021826dd',8);
-  c.save();c.shadowColor='#24e6e0';c.shadowBlur=11;stroke(track,'#36dace',4.4);c.restore();
-  stroke(track,'#d6fff7',1.55);
+  const walk=legs[day].walk,coords=route.coordinates.map(v=>screen(...v)),track=segment(coords);
+  if(day&&!walk&&s<1500)stroke(coords,'#abcfca88',1.8,[3,6]);
+  // A dashed connector indicates an approximate sequence of sights, not a routed path.
+  const dash=walk?[6,8]:[];
+  stroke(track,'#021826dd',8,dash);
+  c.save();c.shadowColor='#24e6e0';c.shadowBlur=11;stroke(track,'#36dace',4.4,dash);c.restore();
+  stroke(track,'#d6fff7',1.55,dash);
   const along=[0];for(let i=1;i<track.length;i++)along.push(along[i-1]+Math.hypot(track[i][0]-track[i-1][0],track[i][1]-track[i-1][1]));
   anim={track,along,total:along.at(-1)};
   const visual=layer==='cameras';
@@ -169,7 +183,8 @@ async function mountMap(pick){
    if(redraw){terrain();redraw=false}
    field()
  }
- const bridge=r=>r.p.id==='bri'||r.p.id==='dou';
+ const bridge=r=>Object.hasOwn(route.sites,r.p.id);
+ const pinName=r=>route.sites[r.p.id]?.name||r.p.name;
  const cameraTone=r=>bridge(r)?'#ffcd82':'#76f1da';
  function renderCameraPins(){
   let total=0;markers=[];
@@ -181,7 +196,7 @@ async function mountMap(pick){
    node.className='marker '+(n?'camera-pin':'bridge-pin');
    node.style.setProperty('--tone',cameraTone(r));
    node.innerHTML=n?icon('camera',16):icon('sat',16);
-   name.textContent=bridge(r)?r.p.name.replace('Ponte do rio','Rio'):r.p.name;node.append(name);
+   name.textContent=pinName(r);node.append(name);
    if(n>1){const number=document.createElement('b');number.textContent=n;node.append(number)}
    node.title=r.p.name+' · '+(n?n+(n===1?' câmera':' câmeras'):'Satélite e boletins · sem câmera na ponte');
    node.setAttribute('aria-label',node.title);node.setAttribute('aria-haspopup','dialog');
@@ -202,10 +217,10 @@ async function mountMap(pick){
   markers=rows.map((r,j)=>{
    const node=document.createElement('button'),sel=r.ix===i,key=legs[day].pins.includes(r.ix),val=layer==='rain'?r.rain:layer==='wind'?r.wind:r.score;
    node.className='marker'+(sel?' picked':'');node.style.setProperty('--tone',layer==='risk'?colors[level(r.score)]:'#88e5fa');
-   node.textContent=r.p.id==='dou'?'Rio Dourados':r.p.id==='bri'?'Rio Brilhante':r.p.name;
+   node.textContent=pinName(r);
    let num=document.createElement('b');num.textContent=valid(val)?(layer==='risk'?val:layer==='rain'?fmt(val)+' mm':Math.round(val)+' km/h'):'–';
    node.append(num);node.onclick=()=>pick(r.ix);node.setAttribute('aria-label',r.p.name+' · '+classes[level(r.score)]);pins.append(node);
-   return {node,r,priority:sel?20:j===0||j===rows.length-1&&day?9:[8,14,20].includes(r.ix)?8:key?3:0}
+   return {node,r,priority:sel?20:j===0||j===rows.length-1&&day?9:['bsb','sp','op','stm'].includes(r.p.id)?8:key?3:0}
   });
   $('legend').innerHTML=layer==='risk'?classes.map((t,j)=>'<span><i style="background:'+colors[j]+'"></i>'+t+'</span>').join(''):layer==='rain'?'Maior chuva em 1 h · mm':'Rajada máxima · km/h';
   }
@@ -224,7 +239,7 @@ async function mountMap(pick){
   let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(!drag.moved)return;
-  cx=Math.min(8,Math.max(-8,drag.a-dx/s));cy=Math.min(7,Math.max(-7,drag.b-dy/s/cos));redraw=true;draw()
+  cx=Math.min(9.5*xstep,Math.max(-9.5*xstep,drag.a-dx/s));cy=Math.min(7.5,Math.max(-7.5,drag.b-dy/s/cos));redraw=true;draw()
  };
  ink.onpointerup=e=>{
   touches.delete(e.pointerId);

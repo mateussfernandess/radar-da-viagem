@@ -19,7 +19,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 record Forecast(long at, long until, String leg, Integer score, String level,
-                String point, String reason, boolean partial, List<Site> points) {
+                String point, String reason, boolean partial, List<Site> points, List<Integer> path) {
     record Site(String name, double lat, double lon, Integer score) {}
 
     private static final String URL_FEED =
@@ -74,7 +74,8 @@ record Forecast(long at, long until, String leg, Integer score, String level,
             JSONObject row = rows.getJSONObject(i);
             String name = label(row, "name");
             double lat = number(row.get("lat")), lon = number(row.get("lon"));
-            require(lat >= -25 && lat <= -14 && lon >= -58 && lon <= -46);
+            // Include eastern Minas Gerais while accepting the previous feed during rollout.
+            require(lat >= -25 && lat <= -14 && lon >= -58 && lon <= -42);
             Integer value = score(row.get("score"));
             if (value == null) require(partial);
             else {
@@ -83,9 +84,24 @@ record Forecast(long at, long until, String leg, Integer score, String level,
             }
             points.add(new Site(name, lat, lon, value));
         }
+        // A loop may pass the same junction twice. Older feeds and single-day
+        // forecasts already list the points in travel order.
+        List<Integer> path = new ArrayList<>();
+        if (root.has("path")) {
+            JSONArray indices = root.getJSONArray("path");
+            require(indices.length() > 0 && indices.length() <= 256);
+            for (int i = 0; i < indices.length(); i++) {
+                long index = integer(indices.get(i));
+                require(index >= 0 && index < points.size());
+                path.add((int) index);
+            }
+        } else {
+            for (int i = 0; i < points.size(); i++) path.add(i);
+        }
         if (score == null) {
             require(partial && point.isEmpty() && level.equals("Sem dados") && peak < 30);
             points.clear(); // Não mostrar marcadores de risco baixo se o agregado for inconclusivo.
+            path.clear();
         } else {
             require(found && peak == score && (!partial || score >= 30));
             String expected = score >= 80 ? "Muito alto" : score >= 55 ? "Alto"
@@ -93,7 +109,7 @@ record Forecast(long at, long until, String leg, Integer score, String level,
             require(level.equals(expected));
         }
         return new Forecast(at, until, leg, score, level, point, reason, partial,
-                Collections.unmodifiableList(points));
+                Collections.unmodifiableList(points), Collections.unmodifiableList(path));
     }
 
     private static String label(JSONObject row, String key) throws JSONException {

@@ -6,7 +6,7 @@ from time import time
 from urllib.parse import urlencode, urlsplit
 import numpy as np
 from PIL import Image
-from satellite import get
+from satellite import SITES, get, utm_code
 
 STAC = 'https://data.inpe.br/bdc/stac/v1'
 COLLECTION = 'CB4A-WPM-L4-DN-1'
@@ -51,7 +51,11 @@ def crop_pan(href,point):
                  GDAL_HTTP_CONNECTTIMEOUT='5',GDAL_HTTP_MAX_RETRY='0',
                  CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif',GDAL_HTTP_MULTIRANGE='SERIAL'):
         with rio.open('/vsicurl/'+href,driver='GTiff') as src:
-            if (src.crs is None or src.crs.to_epsg()!=32721 or src.count!=1
+            # WGS84 / SIRGAS 2000 in the local or adjacent UTM zone.
+            epsg = src.crs.to_epsg() if src.crs else None
+            zone = utm_code(point[0])-32700
+            if (epsg not in {base+z for base in (32700,31960) for z in (zone-1,zone,zone+1)}
+                    or src.count!=1
                     or not np.allclose((src.transform.a,src.transform.b,src.transform.d,src.transform.e),
                                        (2,0,0,-2)) or src.width>65000):
                 raise ValueError('unexpected grid')
@@ -62,6 +66,8 @@ def crop_pan(href,point):
 
 
 def fetch_inpe(site,point,out,old=None):
+    if SITES.get(site)!=tuple(point):
+        return None
     x,y=point
     args=urlencode(dict(collections=COLLECTION,bbox=f'{x-.0002},{y-.0002},{x+.0002},{y+.0002}',limit=20))
     items=json.loads(get(STAC+'/search?'+args,6_000_000))['features']
