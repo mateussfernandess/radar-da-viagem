@@ -14,6 +14,7 @@ const corridors={
   'BR-381':/\b(?:guarulhos|mairipora|serra da cantareira|terra preta|atibaia|braganca paulista|vargem\W+sp|extrema\W+mg|(?:em|de|a|perto de) extrema|camanducaia|cambui|corrego do bom jesus|estiva|pouso alegre|sao sebastiao da bela vista|sao goncalo do sapucai|campanha\W+mg|(?:em|de|perto de) campanha|tres coracoes|carmo da cachoeira|nepomuceno|lavras|ribeirao vermelho|perdoes)\b/,
   'BR-265':/\b(?:lavras|itumirim|ingai|ijaci|itutinga|nazareno|conceicao da barra de minas|sao joao del[ -]?rei|rio das mortes)\b/,
   'BR-383':/\b(?:sao joao del[ -]?rei|sao tiago|coronel xavier chaves|lagoa dourada|entre rios de minas|sao bra[sz] do suacui|jeceaba|congonhas)\b/,
+  'MG-030':/\b(?:congonhas(?: do campo)?|jeceaba|ouro branco|lobo leite|alto maranhao)\b/,
   'MG-443':/\b(?:sao bra[sz] do suacui|jeceaba|congonhas(?: do campo)?|ouro branco|acominas)\b/,
   'MG-129':/\b(?:ouro branco|ouro preto|lavras novas|santa rita de ouro preto|serra de ouro branco|conselheiro lafa[iy]ete)\b/,
   'BR-356':/\b(?:ouro preto|cachoeira do campo|itabirito|moeda|nova lima|belo horizonte|serra da santa|amaranth?ina)\b/,
@@ -153,6 +154,7 @@ const lookup={
   'SP-348':['Rodovia dos Bandeirantes'],
   'BR-383':['MGC-383','MG-383'],
   'BR-265':['MGC-265'],
+  'MG-030':[],
   'MG-443':['Rodovia Governador Aureliano Chaves'],
   'BR-356':['Rodovia dos Inconfidentes'],
   'AMG-405':['AMG-0405','AMG 0405','acesso a Santana dos Montes','estrada de Santana dos Montes']

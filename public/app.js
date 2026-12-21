@@ -17,10 +17,10 @@ const paths={
 };
 const icon=(id,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon,el.classList.contains('icon')?20:17));
-const getStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('rdv-v3-'+key))??fallback}catch{return fallback}};
-const setStore=(key,item)=>{try{localStorage.setItem('rdv-v3-'+key,JSON.stringify(item))}catch{}};
+const getStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('rdv-sudeste-1-'+key))??fallback}catch{return fallback}};
+const setStore=(key,item)=>{try{localStorage.setItem('rdv-sudeste-1-'+key,JSON.stringify(item))}catch{}};
 const link=(url,text)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(text)+'</a>';
-const channels={br:'https://avisos.inmet.gov.br/',py:'https://www.meteorologia.gov.py/avisos/',road:'https://whatsapp.com/channel/0029Vb9gK6t23n3dLrTttk3A',safe:'https://www.gov.br/pt-br/noticias/transito-e-transportes/2022/07/conheca-medidas-de-autoprotecao-que-a-populacao-deve-tomar-em-casos-de-alagamento'};
+const channels={br:'https://avisos.inmet.gov.br/',road:'https://www.gov.br/prf/pt-br',safe:'https://www.gov.br/pt-br/noticias/transito-e-transportes/2022/07/conheca-medidas-de-autoprotecao-que-a-populacao-deve-tomar-em-casos-de-alagamento'};
 let day=0,selected=-1,layer='risk',reports=[],drawMap=null,loading=false,failed=false,shifts=getStore('shifts',{}),data=getStore('data',{wx:{}}),news=getStore('news',null),last=0;
 let modalKey='',currentRow;
 function show(title,html,key){
@@ -45,7 +45,7 @@ function makeGauge(v){
 function dates(){
  const sc=$('dates').scrollLeft;
  $('dates').innerHTML=legs.map((l,i)=>{
-  const r=reports[i],v=r.score,t=day0+(i-1)*24*H,expired=i&&r.rows.at(-1).to<Date.now();
+  const r=reports[i],v=r.score,t=day0+(i-1)*24*H,expired=i&&r.rows.every(x=>x.to<Date.now());
   return '<button data-day="'+i+'" aria-pressed="'+(day===i)+'" class="'+(day===i?'on':'')+'" title="'+l.name+' · '+(expired?'Período encerrado':classes[level(v)])+'"><div class="daytop"><span>'+
    (i?'<small>'+daynames[new Date(t).getUTCDay()]+'</small>'+date(t,0):icon('radar',19)+'Agora')+'</span><b style="--tone:'+colors[level(expired?null:v)]+'">'+(expired?'Fim':v??'–')+(r.partial&&valid(v)&&!expired?'*':'')+'</b></div><span class="trip">'+(i?l.short:'Rota completa')+'</span></button>'
  }).join('');
@@ -74,7 +74,7 @@ $('stations').onclick=e=>{
 };
 $('layers').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.id==='satOpen')return openSatellite(bridgeRoads[currentRow?.p.id]?currentRow.p.id:'dou');
+ if(b.id==='satOpen')return openSatellite(bridgeRoads[currentRow?.p.id]?currentRow.p.id:undefined);
  layer=b.dataset.layer;
  $('layers').querySelectorAll('[data-layer]').forEach(el=>el.setAttribute('aria-pressed',el===b));render()
 };
@@ -84,35 +84,37 @@ function status(now){
  $('sync').style.setProperty('--dot',ok&&!stale&&!failed?'#50dfb6':loading?'#91b6c4':'#ffcd5c');
  $('sync').textContent=loading&&!ok?'Consultando…':!ok?(latest?'Dados vencidos':'Sem previsão'):(failed||stale?'Em cache · ':'Coleta ')+time(latest)+' BRT';
  $('refresh').classList.toggle('rot',loading);$('refresh').disabled=loading;
- const notices=['br','py'].flatMap(k=>liveWarnings(data[k],now).filter(a=>a.start<=now));
+ const notices=['br'].flatMap(k=>liveWarnings(data[k],now).filter(a=>a.start<=now));
  $('alertLabel').textContent=notices.length?notices.length+(notices.length===1?' aviso':' avisos')+' · vias':'Avisos e vias';
 }
 function render(reset=false){
  const now=Date.now();reports=legs.map((_,i)=>report(i,data,now,shifts[i]||0));dates();status(now);
  const r=reports[day],l=legs[day],row=r.rows.find(x=>x.ix===selected)??r.best??r.rows[0];currentRow=row;
  const focus=row.ix,score=selected<0?r.score:row.score,tone=colors[level(score)],complete=!r.partial;
- const t1=r.rows[0],t2=r.rows.at(-1),ended=t2.to<now&&day;
+ const t1=r.rows[0],ended=day&&r.rows.every(x=>x.to<now);
  const atRisk=selected===-1?'Maior risco':'Ponto selecionado';
  const head=day?l.name:'Risco meteorológico';
- const missingSources=[...new Set((selected<0?r.rows:[row]).filter(x=>!x.noticeOK).map(x=>x.p.uf==='PY'?'DMH':'INMET'))];
+ const missingSources=[...new Set((selected<0?r.rows:[row]).filter(x=>!x.noticeOK).map(x=>'INMET'))];
  const unknown=!valid(score),warning=missingSources.length?'Avisos '+missingSources.join(' e ')+' sem confirmação. ':'';
  const reason=unknown&&r.partial&&selected<0?'Cobertura insuficiente':row.reason;
- let message=ended?'Período encerrado. Valores de modelo, sem confirmação em campo.':day&&t1.eta-now>72*H?'Tendência de longo prazo. Confira novamente na véspera.':day===5&&!(5 in shifts)?'Saída estimada às 08:00 de MS. Ajuste após o café.':day===3?'O Paraguai está 1 h à frente de Ponta Porã.':day?'Horários locais estimados. Confira as condições da via.':'Previsão por hora. Não indica alagamento confirmado.';
- const special=day===5&&!ended?'Saída '+(5 in shifts?'ajustada':'estimada')+' · ':day?'Saída · ':'';
- const subtitle=day?special+time(t1.eta,t1.p.offset)+' '+t1.p.uf+' · '+l.sub:'Próximas 3 h · '+r.rows.length+' pontos monitorados';
+ let message=ended?'Período encerrado. Valores de modelo, sem confirmação em campo.':day&&t1.eta-now>72*H?'Tendência de longo prazo. Confira novamente na véspera.':l.walk?'Horários de passeio estimados. Confira os avisos locais.':day?'Estimativa com paradas e sem trânsito em tempo real.':'Previsão por hora. Não indica alagamento confirmado.';
+ const topic=['all','BR-050','São Paulo','BR-381','Ouro Preto','AMG-405','BR-040'][day];
+ const endTime=Math.max(...r.rows.map(x=>l.walk?x.to:x.eta));
+ const range=time(t1.eta)+'–'+time(endTime)+(date(endTime)!==date(t1.eta)?' ('+date(endTime)+')':'');
+ const subtitle=day?(l.walk?'Passeio · ':'≈ '+l.km.toLocaleString('pt-BR')+' km · ')+range+' BRT · '+l.sub:'Próximas 3 h · '+r.rows.length+' pontos monitorados';
  $('summary').innerHTML='<div class="mhead"><h2>'+head+'</h2>'+(day?'<button class="action" id="adjust">'+icon('clock',15)+'Horário</button>':'<button class="action" id="aboutScore">'+icon('help',16)+'Índice</button>')+'</div><p class="sub">'+subtitle+'</p>'+
  '<div class="gauge" style="--tone:'+tone+'">'+makeGauge(score)+'<div><div class="eyebrow">'+(ended?'Encerrado':!complete?'Cobertura parcial':atRisk)+'</div><h3>'+(unknown&&loading?'Consultando':classes[level(score)])+'</h3><p>'+row.p.name+(unknown&&!r.count?'':' · '+row.p.uf)+'</p><div class="sub">'+(unknown&&loading?'Buscando previsões':reason)+'</div></div></div>'+
  '<div class="met">'+metric('rain','Chuva 1 h',row.rain,'mm')+metric('drop','Acum. 24 h',row.accum,'mm')+metric('wind','Rajada',valid(row.wind)?Math.round(row.wind):null,'km/h')+'</div>'+
  '<div class="between" style="margin-top:7px"><button class="action" id="hourDetail">'+icon('bars',15)+'Ver por hora</button>'+(selected!==-1?'<button class="action" id="backMax">Maior risco · '+(r.score??'–')+'</button>':'<span class="sub">'+row.p.uf+' · '+localRange(row)+'</span>')+'</div>'+
  '<p class="note'+(r.partial||warning?' warn':'')+'">'+((r.partial&&!loading?'* '+r.count+' de '+r.rows.length+' índices. Dados incompletos. ':'')+(loading&&!r.count?'':warning)+message)+'</p>'+
  (row.warnings.length?'<p class="note warn"><button id="warnDetail">'+icon('alert',16)+' '+esc(row.warnings[0].title)+'</button></p>':'')+
- ([0,2,4].includes(day)?'<p class="note warn"><button id="watchRoad">'+icon('news',15)+' MS-164 · Conferir notícias antes de sair</button></p>':'');
- if($('watchRoad'))$('watchRoad').onclick=()=>openRoad('MS-164');
+ (day?'<p class="note"><button id="watchRoad">'+icon('news',15)+' Ver notícias · '+topic+'</button></p>':'');
+ if($('watchRoad'))$('watchRoad').onclick=()=>openRoad(topic);
  $('hourDetail').onclick=()=>detail(row);if($('adjust'))$('adjust').onclick=adjust;if($('aboutScore'))$('aboutScore').onclick=help;
  if($('backMax'))$('backMax').onclick=()=>choose(-1);if($('warnDetail'))$('warnDetail').onclick=alerts;
  const scroll=reset?0:$('stations').querySelector('.list')?.scrollTop||0;
  $('stations').innerHTML=layer==='cameras'?cameraStations(r.rows):'<div class="between sticky"><b>Pontos do trecho</b><span class="sub">'+(day?'Hora local · ':'')+'Chuva 1 h · Índice</span></div><div class="list">'+r.rows.map(a=>
-  '<button data-i="'+a.ix+'" class="row '+(a.ix===focus?'sel':'')+'" style="--tone:'+colors[level(a.score)]+'"><i class="track"></i><span><strong>'+a.p.name+'</strong><small>'+a.p.uf+' · '+(day?(day===3?localRange(a):'~'+time(a.eta,a.p.offset)+(date(a.eta,a.p.offset)!==date(t1.eta,t1.p.offset)?' ('+date(a.eta,a.p.offset)+')':'')):classes[level(a.score)])+(a.warnings.length?' · Aviso':'')+'</small></span><span class="rain">'+fmt(a.rain)+' mm</span><span class="num">'+(a.score??'–')+'</span></button>').join('')+'</div>';
+  '<button data-i="'+a.ix+'" class="row '+(a.ix===focus?'sel':'')+'" style="--tone:'+colors[level(a.score)]+'"><i class="track"></i><span><strong>'+a.p.name+'</strong><small>'+a.p.uf+' · '+(day?(l.walk?localRange(a):'~'+time(a.eta,a.p.offset)+(date(a.eta,a.p.offset)!==date(t1.eta,t1.p.offset)?' ('+date(a.eta,a.p.offset)+')':'')):classes[level(a.score)])+(a.warnings.length?' · Aviso':'')+'</small></span><span class="rain">'+fmt(a.rain)+' mm</span><span class="num">'+(a.score??'–')+'</span></button>').join('')+'</div>';
  $('stations').querySelector('.list').scrollTop=scroll;
  updateReporter();
  if(modalKey==='cameras')updateCameraWeather();
@@ -128,10 +130,13 @@ function detail(r){
  (hours.length?'<h3>Previsão por hora</h3><p class="sub">Cada linha mostra a hora que termina no horário indicado. A faixa destacada entra no cálculo do trecho. O índice da tabela considera só o modelo meteorológico.</p>'+
  '<table><thead><tr><th>Fim</th><th>Chuva</th><th>Chance</th><th>Rajada</th><th>Índice</th></tr></thead><tbody>'+hours.map(h=>'<tr style="'+(h.t>r.from&&h.t-H<r.to?'background:#1e3c48':'')+'"><td>'+(time(h.t,off)==='00:00'?date(h.t,off)+' ':'')+time(h.t,off)+'</td><td>'+fmt(h.rain)+' mm</td><td>'+fmt(h.prob)+'%</td><td>'+(valid(h.wind)?Math.round(h.wind):'–')+' km/h</td><td style="color:'+colors[level(h.score)]+'">'+(h.score??'–')+'</td></tr>').join('')+'</tbody></table>':'<p>Sem previsão válida para esta janela. Tente atualizar os dados.</p>')+
  '<p class="note">Fonte · '+link('https://open-meteo.com/','Open-Meteo')+(r.at?' · '+date(r.at)+' às '+time(r.at)+' BRT':'')+'</p>','detail');
- if(['bri','dou','ita','pon','mar','sid'].includes(r.p.id)){
-  const road=['bri','sid'].includes(r.p.id)?'MS-162':'MS-164';
-  $('content').insertAdjacentHTML('afterbegin','<p><button class="action" id="related">'+icon('news',16)+' Notícias da '+road+'</button></p>'+
-   (['bri','dou'].includes(r.p.id)?'<p class="sub">'+link(route.references.at(-1),'Agesul · '+road+' km '+(r.p.id==='bri'?'156,4':'65,2'))+'. A previsão não mede o nível do rio ou a condição da ponte.</p>':''));
+ {
+  const site=route.sites[r.p.id],group=legs[day].roads;
+  const options=[...(r.p.road||'').split(' · '),...(r.p.id==='sp'?['São Paulo']:r.p.id==='op'?['Ouro Preto']:[])];
+  const road=site?.road||options.find(k=>group.includes(k)&&mainRoads.includes(k))||options.find(k=>mainRoads.includes(k))||group.find(k=>mainRoads.includes(k))||'all';
+  const locality=site?'<p class="sub">'+link(site.ref,site.section)+'. O índice não mede o nível do rio nem confirma a situação da ponte.</p>':'';
+  $('content').insertAdjacentHTML('afterbegin',locality+'<p><button class="action" id="related">'+icon('news',16)+' Notícias'+(road==='all'?' do percurso':' · '+esc(road))+'</button></p>');
+
   $('related').onclick=()=>openRoad(road)
  }
  if(camerasAt(r.p.id).length||bridgeRoads[r.p.id]){
@@ -143,19 +148,19 @@ function detail(r){
 function adjust(){
  const d=day,t=reports[d].rows[0],first=t.p,base=legs[d].times[0];
  show('Horário de saída','<p>Simule um novo horário para <strong>'+first.name+'</strong>, em '+date(t.eta,first.offset)+'. Os demais pontos mudam pelo mesmo intervalo.</p>'+
- (day===5?'<div class="notice">O roteiro não fixa a hora depois do café. Usamos 08:00 em Campo Grande como referência. A estimativa de chegada pode cair em 02/01.</div>':'')+
+ (legs[d].walk?'<p>O início das visitas é uma referência ajustável.</p>':'<p>O cálculo inclui cerca de '+legs[d].stops+' minutos de paradas ao longo do trajeto. Confirme o horário no navegador do carro.</p>')+
  '<form id="timeForm"><div class="src"><label for="departure">Hora local de '+first.uf+'</label><input required id="departure" type="time" value="'+time(t.eta,first.offset)+'"></div><div class="between"><button type="button" class="action" id="resetTime">Restaurar previsão inicial</button><button class="apply">Recalcular</button></div></form><p class="note">A mudança fica apenas neste navegador. Horários de passagem são aproximações, sem previsão de trânsito.</p>','adjust');
  const save=v=>{if(v===null)delete shifts[d];else shifts[d]=v;setStore('shifts',shifts);$('dialog').close();newDay(d)};
  $('timeForm').onsubmit=e=>{e.preventDefault();let [h,m]=$('departure').value.split(':').map(Number);save(h*60+m-base)};
  $('resetTime').onclick=()=>save(null)
 }
 function alerts(){
- const now=Date.now();let body='<p>Confira a condição das rodovias antes de sair e durante as paradas. O índice não monitora a pista.</p><div class="notice">MS-164 · Em 20/12/2026, o Midiamax relatou uma interdição perto de Itamarati e Copo Sujo. Esse registro não indica a situação atual. Confira o boletim mais recente.</div><p>'+link(channels.road,'Boletins da Polícia Militar Rodoviária e Agesul')+' · '+link('https://midiamax.com.br/politica/2026/prefeito-ponta-pora-interdita-ms-164-rodovia-liga-antonio-joao-apos-alagamentos/','Relato de 20/12')+'</p>';
- for(let k of ['br','py']){
+ const now=Date.now();let body='<p>Confirme a situação da via antes de sair e durante as paradas. Confira o quilômetro e o sentido de cada ocorrência.</p><p>'+link(channels.road,'Polícia Rodoviária Federal')+' · '+link('https://www.der.sp.gov.br/','DER-SP')+' · '+link('https://www.der.mg.gov.br/','DER-MG')+' · '+link('https://www.cgesp.org/','CGE São Paulo')+'</p><p>'+link(crossingSources.grande.url,'BR-050 · Ecovias Minas Goiás')+' · '+link('https://rodovias.motiva.com.br/minas-sp/','BR-381 · Motiva Fernão Dias')+' · '+link(crossingSources.francisco.url,'BR-040 · Via Cristais')+'</p>';
+ for(let k of ['br']){
   let src=data[k],ok=fresh(src,now,90*M),items=liveWarnings(src,now);
-  body+='<h3>'+link(channels[k],k==='br'?'INMET · Brasil':'DMH · Paraguai')+'</h3><p class="sub">'+(ok&&src.ok?'Consulta '+date(src.at)+' às '+time(src.at)+' BRT':'Cobertura automática indisponível ou parcial. Consulte a fonte.')+'</p>';
+  body+='<h3>'+link(channels[k],'INMET · Brasil')+'</h3><p class="sub">'+(ok&&src.ok?'Consulta '+date(src.at)+' às '+time(src.at)+' BRT':'Cobertura automática indisponível ou parcial. Consulte a fonte.')+'</p>';
   if(!items.length&&ok&&src.ok)body+='<p>Nenhum aviso de chuva ou vento identificado nos pontos consultados. A cobertura pode ser limitada.</p>';
-  for(let a of items){let ps=a.ids.map(id=>points[indices[id]]).filter(Boolean),off=k==='py'?3:ps[0]?.offset||3;
+  for(let a of items){let ps=a.ids.map(id=>points[indices[id]]).filter(Boolean),off=3;
     body+='<div style="margin-top:12px;border-left:3px solid '+colors[a.level]+';padding-left:13px"><strong>'+esc(a.title)+'</strong> · '+(a.start>now?'Previsto':'Em vigor')+'<br>'+esc(ps.map(p=>p.name).join(', '))+'<p class="sub">'+date(a.start,off)+' '+time(a.start,off)+' a '+date(a.end,off)+' '+time(a.end,off)+' (UTC−'+off+')</p></div>'
   }
  }
@@ -168,12 +173,12 @@ function help(){
  '<h3>Como o índice é calculado</h3><p>A cor do trecho segue o maior valor entre os pontos com cobertura. Os limites abaixo são uma heurística deste painel. Dentro das faixas, o valor varia de forma linear.</p>'+
  '<table><tr><th>Faixa</th><th>Chuva 1 h</th><th>24 h</th><th>Rajada</th></tr>'+['0–29','30–54','55–79','80–100'].map((x,j)=>'<tr><td style="color:'+colors[j]+'">'+classes[j]+' '+x+'</td><td>'+['< 3','≥ 3','≥ 10','≥ 20'][j]+' mm</td><td>'+['< 25','≥ 25','≥ 50','≥ 80'][j]+' mm</td><td>'+['< 40','≥ 40','≥ 60','≥ 80'][j]+' km/h</td></tr>').join('')+'</table>'+
  '<p class="note">Chance de chuva contribui com até 22 pontos. Trovoadas elevam o índice para pelo menos 65. Avisos oficiais de chuva ou vento que coincidem com a janela estabelecem mínimos de 45, 75 ou 95 conforme a severidade. Os fatores não são somados.</p>'+
- '<h3>Horários e limites</h3><p>“Agora” considera as horas que coincidem com as próximas três horas, inclusive as frações da primeira e da última. Cada dia considera uma hora antes e depois da passagem estimada. Em 30/12 considera os períodos do passeio. Cada indicador mostra seu máximo na janela. O acumulado soma as 24 horas anteriores a cada fim de hora, com dados de modelo.</p><p>Se faltar uma previsão ou a confirmação dos avisos, o resumo sinaliza a cobertura parcial. Nesse caso, índices gerais abaixo de 30 ficam ocultos. Os pontos individuais continuam disponíveis para consulta.</p>'+
- '<p>DF, GO e Paraguai usam UTC−3. MS usa UTC−4. A volta em 01/01 começa às 08:00 de MS por estimativa, ajustável. Os horários incluem aproximações de paradas. Depois de 72 horas, trate o resultado como tendência.</p>'+
+ '<h3>Horários e limites</h3><p>“Agora” considera as horas que coincidem com as próximas três horas, inclusive as frações da primeira e da última. Cada dia considera uma hora antes e depois da passagem estimada. Em 28 e 30/12 considera os períodos do passeio. Cada indicador mostra seu máximo na janela. O acumulado soma as 24 horas anteriores a cada fim de hora, com dados de modelo.</p><p>Se faltar uma previsão ou a confirmação dos avisos, o resumo sinaliza a cobertura parcial. Nesse caso, índices gerais abaixo de 30 ficam ocultos. Os pontos individuais continuam disponíveis para consulta.</p>'+
+ '<p>Todo o roteiro usa o horário de Brasília (UTC−3). As janelas de viagem incluem estimativas de parada e podem ser ajustadas no botão Horário. Os passeios começam às 9h por referência. Após 72 horas, trate a previsão como tendência.</p>'+
  '<p>Dados de previsão com mais de 3 horas e avisos consultados há mais de 90 minutos saem do cálculo. Um asterisco indica cobertura incompleta. Cinza indica ausência de índice. Mesmo um índice baixo não descarta alagamento, cheia a montante ou dano na estrada.</p>'+
  '<h3>Fontes e atualização</h3><p>Consulta programada a cada 30 minutos no GitHub Actions, sujeita a atrasos. O painel aberto verifica novas coletas a cada 10 minutos. Use o botão de atualizar para tentar uma consulta direta de previsão.</p>'+
- '<ul><li>'+link('https://open-meteo.com/en/docs','Open-Meteo')+' · previsões horárias, adaptadas sob '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'.</li><li>'+link(channels.br,'INMET')+' · municípios e polígonos de avisos brasileiros. Horas sem fuso interpretadas em BRT.</li><li>'+link(channels.py,'DMH')+' · avisos CAP do Paraguai com área e validade identificáveis.</li><li>'+link('https://www.gov.br/dnit/pt-br/assuntos/atlas-e-mapas/pnv-e-snv','DNIT/SNV')+' via '+link('https://github.com/lucaasmeiraf/snv-geojson','SNV 202604A')+', '+link('https://www.naturalearthdata.com/','Natural Earth')+' e '+link('https://www.openstreetmap.org/copyright','© colaboradores do OpenStreetMap')+'.</li><li>'+link('terrain.json','Viewfinder Panoramas e Jaanga Terrain')+' · relevo regional exagerado em altura. '+link('three-LICENSE.txt','Three.js')+'.</li></ul>'+
- '<p>Use os botões de zoom ou arraste o mapa. A linha indica o corredor de monitoramento. Acessos urbanos, trechos estaduais e a travessia são aproximados. Não use para navegação.</p>','help')
+ '<ul><li>'+link('https://open-meteo.com/en/docs','Open-Meteo')+' · previsões horárias, adaptadas sob '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'.</li><li>'+link(channels.br,'INMET')+' · municípios e polígonos de avisos brasileiros. Horas sem fuso interpretadas em BRT.</li><li>'+link('https://project-osrm.org/','OSRM')+' · traçado rodoviário. Cartografia de '+link('https://www.naturalearthdata.com/','Natural Earth')+' e '+link('https://www.openstreetmap.org/copyright','© colaboradores do OpenStreetMap')+'.</li><li>'+link('terrain.json','Viewfinder Panoramas e Jaanga Terrain')+' · relevo regional exagerado em altura. '+link('three-LICENSE.txt','Three.js')+'.</li></ul>'+
+ '<p>Arraste o mapa ou use os botões de zoom. O traçado rodoviário é uma referência. As linhas tracejadas dos passeios ligam locais aproximados e não indicam caminhos transitáveis. Não use o radar para navegação.</p>','help')
 }
 $('help').onclick=$('credits').onclick=help;
 async function readJSON(name){
@@ -182,16 +187,16 @@ async function readJSON(name){
 }
 async function refresh(force=false){
  if(loading)return;loading=true;last=Date.now();failed=false;status(last);
- const more=readJSON('noticias').then(x=>{if(x&&Array.isArray(x.items)&&(valid(x.at)||x.at===null&&valid(x.attemptedAt))){news=x;setStore('news',x);newsCount();if(modalKey==='news')showNews()}}).catch(()=>{});
+ const more=readJSON('noticias').then(x=>{if(x?.itinerary==='sudeste-2627'&&Array.isArray(x.items)&&(valid(x.at)||x.at===null&&valid(x.attemptedAt))){news=x;setStore('news',x);newsCount();if(modalKey==='news')showNews()}}).catch(()=>{});
  try{
   const x=await readJSON('dados');
-  if(x.v!==1||!x.wx)throw Error('formato');
+  if(x.v!==2||!x.wx)throw Error('formato');
   data=mergeData(data,x);render()
  }catch{failed=true}
  const now=Date.now(),needed=points.filter(p=>force||!fresh(data.wx?.[p.id],now,55*M));
  const todo=[];
  if(needed.length)todo.push(forecasts(16,needed).then(wx=>{data=mergeData(data,{wx});failed=Object.keys(wx).length<needed.length;render()}));
- if(force||['br','py'].some(k=>!fresh(data[k],now,55*M)||!data[k]?.ok))todo.push(avFetch(points).then(x=>{data=mergeData(data,x)}));
+ if(force||['br'].some(k=>!fresh(data[k],now,55*M)||!data[k]?.ok))todo.push(avFetch(points).then(x=>{data=mergeData(data,x)}));
  await Promise.allSettled([...todo,more]);setStore('data',data);loading=false;render();if(modalKey==='alerts')alerts()
 }
 $('refresh').onclick=()=>refresh(true);

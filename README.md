@@ -2,11 +2,22 @@
 
 [Ver o mapa interativo](https://mateussfernandess.github.io/radar-da-viagem/) · [Conferir coletas e publicações](https://github.com/mateussfernandess/radar-da-viagem/actions)
 
-De Brasília a Pedro Juan Caballero, com retorno por Campo Grande. A aplicação combina previsão horária, avisos de chuva e vento e notícias sobre rodovias do corredor. Os horários de passagem são estimativas. A saída em 01/01 é ajustável e começa em 08h de Mato Grosso do Sul.
+Acompanhe o circuito de **27/12/2026 a 01/01/2027** em 43 pontos de Brasília, Goiás, Minas Gerais e São Paulo. O mapa reúne previsão horária, avisos do INMET, notícias, câmeras e imagens das duas travessias.
+
+| Data | Percurso | Janela estimada em Brasília | Distância de referência |
+|---|---|---|---|
+| 27/12 | Brasília → Cristalina → Uberlândia → Ribeirão Preto → São Paulo | 05h–19h35 | 1.009 km |
+| 28/12 | São Paulo · Moema, Ibirapuera e Paulista | 09h–20h | Passeio |
+| 29/12 | São Paulo → Fernão Dias → Lavras → São João del-Rei → Ouro Preto | 10h–20h45 | 629 km |
+| 30/12 | Ouro Preto · Praça Tiradentes, São Francisco de Assis, Pilar e Casa dos Contos | 09h–19h30 | Passeio |
+| 31/12 | Ouro Preto → Ouro Branco → Cristiano Otoni → Santana dos Montes | 12h–14h10 | 97 km |
+| 01/01 | Santana dos Montes → Belo Horizonte → Três Marias → Brasília pela BR-040 | 07h–22h35 | 865 km |
+
+O percurso usa vias de referência. Os horários intermediários e as chegadas são aproximações do modelo de rotas. As janelas incluem 90, 60, 15 e 90 minutos de paradas estimadas nos quatro dias de estrada, respectivamente. Os horários dos passeios são sugestões para monitoramento. Ajustar o horário no navegador desloca as previsões daquele dia somente no aparelho.
 
 ## Leitura
 
-**Satélite** abre a [ponte do Rio Dourados](https://mateussfernandess.github.io/radar-da-viagem/#satelite-dou) ou a [ponte do Rio Brilhante](https://mateussfernandess.github.io/radar-da-viagem/#satelite-bri). O centro segue o [cadastro da Agesul, páginas 132 e 133](https://www.agesul.ms.gov.br/wp-content/uploads/2026/07/SRE_MS_2026_PE.pdf#page=132). A escala pode ser alterada entre 1, 2 e 4 km de lado. Os horários das imagens são de MS e independem da aba de previsão.
+**Satélite** abre a [travessia do Rio Grande](https://mateussfernandess.github.io/radar-da-viagem/#satelite-grande) entre Delta e Igarapava ou a [travessia do São Francisco](https://mateussfernandess.github.io/radar-da-viagem/#satelite-francisco) junto a Três Marias. Os recortes usam pontos aproximados sobre a rodovia. As referências das travessias estão em `sites` no [traçado](public/route.json). Os horários seguem Brasília.
 
 - [Sentinel-2 L2A, Earth Search e AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/). Contains modified Copernicus Sentinel data 2026. Recorte em cores naturais de 4 km, resolução de 10 m. O coletor procura a passagem utilizável mais recente e uma referência anterior se a mais recente estiver obstruída. A referência exige no máximo 25% de nuvens e sombras no recorte e nenhuma dessas classes nos 200 m centrais. A classificação SCL é automática e pode errar. A busca considera até 150 dias, limitada pelo tempo e pela cobertura disponíveis. As consultas bem-sucedidas podem ser reaproveitadas por seis horas, mantendo a data de aquisição.
 - [NOAA GOES-19, ABI C13](https://registry.opendata.aws/noaa-goes/). Recorte regional de 200 km, norte da grade UTM para cima. A escala de cor representa temperatura de brilho. A rotina busca a varredura recente em cada publicação e omite imagens com mais de 90 minutos. A data do início da varredura não é o horário da publicação.
@@ -15,16 +26,16 @@ Os produtos são independentes das câmeras e do índice. Não medem água na pi
 
 Abra o [mosaico de câmeras](https://mateussfernandess.github.io/radar-da-viagem/#cameras) pelo rodapé. A camada **Câmeras** do mapa agrupa os pontos de observação por cidade de referência. Selecione a data para filtrar o trecho ou uma cidade para abrir seus visores. As duas pontes têm atalhos para boletins e notícias, sem cobertura visual confirmada.
 
-São dez referências em seis grupos. Seis visores mostram imagens e histórico de 24 horas pelo [Windy](https://embed.windy.com/config/webcam), dois usam a incorporação do [OpenCCTV](https://opencctv.org/terms) e dois dão acesso aos vídeos do [FiberCam](https://www.fibernetms.com.br/servicos/fibercam). Em Campo Grande, o panorama do Bahamas também tem link para o [Clima ao Vivo](https://www.climaaovivo.com.br/ms/campo-grande). Os vídeos externos abrem na fonte. Os visores carregam sob demanda e são removidos ao fechar. Não há cópia de fotos no repositório.
+Há 14 referências em 12 pontos, entre elas as imagens da [CET](https://cameras.cetsp.com.br/) em São Paulo. A câmera da região de Três Marias não equivale a uma vista direta da ponte. Os visores podem estar indisponíveis.
 
 Confira a hora da imagem na fonte. A recarga do visor a cada dez minutos com o painel aberto não comprova que houve nova captura. Por precaução, desconsidere cenas sem hora verificável ou com mais de trinta minutos. Uma câmera urbana não mostra as condições de toda a rodovia. A previsão junto às imagens sempre considera as três horas seguintes à consulta, inclusive em datas futuras. A visibilidade é o mínimo das amostras horárias disponíveis do modelo. Imagens e visibilidade não alteram o índice. A tela também destaca avisos e menções regionais das últimas 48 horas, sujeitas à cobertura das fontes.
 
-Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage ao pior índice da aba, mesmo ao consultar um ponto específico. Fica atento em previsões distantes e ao detectar relatos recentes de possíveis impactos ou cobertura parcial. Ele não estima a chance de concluir a viagem. Na MS-162 e MS-164 o painel usa também as posições das pontes sobre os rios Brilhante e Dourados do cadastro da Agesul. Não há medição do nível da água.
+Toque no **Leitão Repórter** para abrir o boletim do trecho. O mascote reage ao pior índice da aba, mesmo ao consultar um ponto específico. Fica atento em previsões distantes e ao detectar relatos recentes de possíveis impactos ou cobertura parcial. Ele não estima a chance de concluir a viagem.
 
-- **Agora** considera os intervalos horários que cruzam as próximas três horas em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e o período do passeio na fronteira.
+- **Agora** considera os intervalos horários que cruzam as próximas três horas em todos os pontos. As datas usam uma janela de uma hora antes e depois do horário de passagem e os períodos de visita em São Paulo e Ouro Preto.
 - **Índice** mostra a maior contribuição isolada de chuva em uma hora, chuva nas últimas 24 horas até o momento simulado, rajada, probabilidade de precipitação, trovoada ou aviso aplicável. A função `risk` em `public/weather.js` define as curvas. É um indicador próprio de triagem. Não tem calibração como probabilidade de inundação ou acidente.
-- **Avisos e vias** mostra vigência e cobertura dos avisos disponíveis e o link para os boletins rodoviários. O INMET usa municípios ou polígonos e a DMH usa polígonos CAP. Cobertura parcial e dados antigos recebem sinalização.
-- **Notícias** reúne menções a 12 rodovias nos últimos sete dias, com filtro por estrada, localidade e assunto. Homônimos, trechos distantes e atrasos de indexação são possíveis. A busca é limitada aos títulos e ao conteúdo distribuído pelos feeds. Notícias não entram no índice.
+- **Avisos e vias** mostra vigência e cobertura dos avisos disponíveis e o link para os boletins rodoviários. O INMET usa municípios ou polígonos para selecionar avisos, incluindo as duas margens em travessias. Cobertura parcial e dados antigos recebem sinalização.
+- **Notícias** reúne menções a 12 rodovias e aos dois destinos urbanos nos últimos sete dias, com filtro por estrada, localidade e assunto. Homônimos, trechos distantes e atrasos de indexação são possíveis. A busca é limitada aos títulos e ao conteúdo distribuído pelos feeds. Notícias não entram no índice.
 
 **Não atravesse áreas alagadas.** Verifique boletins, bloqueios e sinalização em campo. O traçado simplifica curvas e acessos e não deve ser usado para navegação. Os dados de modelo não representam leituras de sensores na pista. Em horizontes superiores a 72 horas, use apenas como tendência.
 
@@ -36,13 +47,13 @@ Se a cobertura estiver incompleta, um máximo inferior a 30 fica oculto. Sinais 
 
 O GitHub Actions executa testes, coleta, consolida e publica a pasta `public` nos minutos 13 e 43 de cada hora, a cada alteração na branch principal ou por disparo manual. A execução é sujeita a atrasos, indisponibilidade das fontes e às regras de inatividade do GitHub. O navegador verifica a coleta a cada 10 minutos. Previsões com mais de 3 h e avisos consultados há mais de 90 min são descartados do índice. O estado local mantém horários personalizados e o último conjunto disponível.
 
-Para validar em Node.js 22 ou superior, execute `node test.mjs` e `node test-news.mjs`. Com internet, execute `node pipeline.mjs` e `node news.mjs`, depois sirva a pasta `public` com um servidor HTTP local. A cópia `track.js` é a rota de `route.json` declarada como constante para os scripts do navegador.
+Para validar em Node.js 22 ou superior, execute `node test.mjs`, `node test-estrada.mjs` e `node test-news.mjs`. Com internet, execute `node pipeline.mjs` e `node news.mjs`, depois sirva a pasta `public` com um servidor HTTP local. A cópia `track.js` é a rota de `route.json` declarada como constante para os scripts do navegador.
 
 ## Fontes
 
 ### Imagens das pontes
 
-O botão Satélite abre os recortes centrados nas pontes do Rio Dourados (MS-164) e do Rio Brilhante (MS-162). A imagem do GOES-19 é regional. As quatro camadas de solo têm datas e resoluções independentes. Nenhuma delas entra no índice de risco ou atesta a situação da pista.
+O botão Satélite abre os recortes centrados nas pontes do Rio Grande (BR-050) e do Rio São Francisco (BR-040). A imagem do GOES-19 é regional. As quatro camadas de solo têm datas e resoluções independentes. Nenhuma delas entra no índice de risco ou atesta a situação da pista.
 
 - Foto usa dados modificados do Sentinel-2 do Copernicus, com máscara local de nuvens e sombras. O recorte tem 4 km de lado.
 - Brasil usa o arquivo histórico [CBERS-4A/WPM do INPE](https://data.inpe.br/dados/cbers-4a/), banda pancromática de 2 m, janela de 500 m e contraste ajustado. Os recortes do [INPE](https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L4-DN-1) usam [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os recortes de [CBERS on AWS](https://registry.opendata.aws/cbers/) são distribuídos sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). A imagem pode ser de anos anteriores. O [INPE anunciou mudança na autenticação](https://data.inpe.br/autenticacao-big-bdc/) para depois de 04/01/2027.
@@ -53,7 +64,7 @@ O processamento adicional publica satellite/detail.json e pequenos recortes. O s
 
 ### Meteorologia e cartografia
 
-[Open-Meteo](https://open-meteo.com/en/docs) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) com transformação em índices e agregações. [INMET](https://avisos.inmet.gov.br/) e [DMH](https://www.meteorologia.gov.py/avisos/). Google Notícias, Campo Grande News, Ponta Porã Informa e g1. As matérias continuam nos sites de origem.
+[Open-Meteo](https://open-meteo.com/en/docs) sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) com transformação em índices e agregações. [INMET](https://avisos.inmet.gov.br/). Notícias pelo Google Notícias e pelos feeds regionais do g1. As matérias continuam nos sites de origem.
 
-[DNIT, SNV 202604A](https://www.gov.br/dnit/pt-br/assuntos/atlas-e-mapas/pnv-e-snv) via [snv-geojson](https://github.com/lucaasmeiraf/snv-geojson), [Natural Earth](https://www.naturalearthdata.com/) e [© colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright). Relevo de Jonathan de Ferranti, Viewfinder Panoramas, via [Jaanga Terrain](https://github.com/jaanga/terrain), reamostrado e exagerado em altura. Créditos e processamento em [terrain.json](public/terrain.json). Renderização em [Three.js r160](public/three-LICENSE.txt).
+Traçado de referência calculado pelo [OSRM](https://project-osrm.org/) em dezembro de 2026. As linhas tracejadas dos passeios representam a sequência dos locais de visita. Dados de [Natural Earth](https://www.naturalearthdata.com/) e [© colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright). Relevo de Jonathan de Ferranti, Viewfinder Panoramas, via [Jaanga Terrain](https://github.com/jaanga/terrain), reamostrado e exagerado em altura. Créditos e processamento em [terrain.json](public/terrain.json). Renderização em [Three.js r160](public/three-LICENSE.txt).
 

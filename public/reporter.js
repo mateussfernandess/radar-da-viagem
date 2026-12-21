@@ -1,8 +1,8 @@
 const tones=['#5ce5c1','#ffd170','#ffab65','#ff797e','#c3d6ea','#75ead8'];
 const moods=['Tranquilo','Atento','Preocupado','Alerta','Sem dados','Encerrado'];
-const roadGroups=[[],['BR-060','BR-153','BR-364','GO-184'],['BR-060','BR-158','BR-163','BR-262','BR-267','GO-184','GO-206','GO-050','MS-162','MS-164'],['MS-164'],['MS-164','MS-162','BR-267','BR-060','BR-262'],['BR-060','BR-153','BR-158','BR-163','BR-262','BR-364','GO-184','GO-206','GO-050']];
+const roadGroups=[[],["BR-040","BR-050","SP-330","SP-348"],["São Paulo"],["BR-381","BR-265","BR-383","MG-030","MG-443","MG-129"],["Ouro Preto"],["MG-129","BR-040","AMG-405"],["AMG-405","BR-040"]];
 function moodFor(r,now,trip,attention){
- if(trip&&r.rows.at(-1).to<now)return 5;
+ if(trip&&r.rows.every(x=>x.to<now))return 5;
  if(r.score>=80)return 3;
  if(r.score>=55)return 2;
  if(!valid(r.score)||r.count<r.rows.length)return 4;
@@ -11,7 +11,7 @@ function moodFor(r,now,trip,attention){
 }
 function briefing(){
  const r=reports[day],now=Date.now(),roads=roadGroups[day],remote=day&&r.rows[0].eta-now>72*H;
- const list=withinWeek(news).filter(x=>x.local&&(!day||x.roads.some(t=>roads.includes(t))));
+ const list=withinWeek(news).filter(x=>x.local&&(!day||(x.localRoads||x.roads).some(t=>roads.includes(t))));
  const important=list.filter(x=>relevant.test(x.title));
  const recent=important.filter(x=>now-x.at<=48*H&&/interdi|bloque|alag|inund|transbord|ponte|desmoron|enchente/i.test(x.title));
  const incomplete=!fresh(news,now,100*M)||!news?.ok;
@@ -41,7 +41,8 @@ function openBulletin(){
   html+='<h3>'+legs[day].name+' · '+(day?date(r.rows[0].eta,r.rows[0].p.offset):'próximas 3 h')+'</h3>';
   if(b&&valid(r.score))html+='<p>Maior índice meteorológico entre os pontos cobertos, <strong>'+r.score+'/100 em '+b.p.name+'</strong> ('+localRange(b)+', hora local). Principal fator · '+b.reason.toLowerCase()+'.</p>';
   if(r.partial||incomplete)html+='<p class="note warn">Cobertura parcial · '+[r.rows.some(x=>x.missing||!valid(x.score))?'previsões':'',r.rows.some(x=>!x.noticeOK)?'avisos oficiais':'',incomplete?'notícias':''].filter(Boolean).join(', ')+'.</p>';
-  if([0,2,4].includes(day))html+='<div class="notice">MS-164 · Verifique a região de Itamarati e a ponte do rio Dourados no boletim rodoviário antes da passagem.</div>';
+  const tips=['Confira as duas travessias no painel de satélite.','Na BR-050, confira a travessia do Rio Grande e os boletins de trânsito no sentido São Paulo.','Confira o CGE antes de sair para o Ibirapuera e a Paulista.','A passagem por Lavras e São João del-Rei pode se estender até a noite. Confira a visibilidade na serra.','Confira os avisos de chuva antes de caminhar pelas ladeiras do centro histórico.','Confira a MG-129 e o acesso por Cristiano Otoni antes de seguir para Santana dos Montes.','A volta pela BR-040 pode se estender até a noite. Confira a travessia do São Francisco em Três Marias.'];
+  html+='<div class="notice">'+tips[day]+'</div>';
   html+='<button class="action" id="reportAlerts">'+icon('bell',17)+' Consultar avisos e rodovias</button>';
   html+='<h3>Câmeras do trecho</h3><p class="sub">'+esc(cameraBrief(r.rows))+'</p><button class="action" id="reportCameras">'+icon('camera',17)+' Ver imagens atuais</button>';
   html+='<h3>Notícias com referência local</h3>';

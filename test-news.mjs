@@ -29,7 +29,7 @@ for(const [road,location] of [
  ['SP-330','Ribeirão Preto'],['SP 348','Campinas'],['BR-381','Extrema'],['BR 381','Pouso Alegre'],
  ['BR-265','Lavras'],['BR-265','São João del-Rei'],['MGC-383','Lagoa Dourada'],['MG-129','Ouro Branco'],
  ['BR-383','Entre Rios de Minas'],['BR383','São Brás do Suaçuí'],['MG-443','São Brás do Suaçuí'],
- ['MG443','Congonhas'],['MG 443','Ouro Branco'],['BR-040','Cristiano Otoni'],['AMG-405','Cristiano Otoni'],
+ ['MG-030','Congonhas'],['MG443','Congonhas'],['MG 443','Ouro Branco'],['BR-040','Cristiano Otoni'],['AMG-405','Cristiano Otoni'],
  ['BR-356','Ouro Preto'],['AMG-0405','Santana dos Montes'],['BR 40','Conselheiro Lafaiete'],
  ['BR-040','Belo Horizonte'],['BR040','Sete Lagoas'],['BR-040','Três Marias'],['BR-040','João Pinheiro'],
  ['BR-040','Paracatu'],['BR-040','Cristalina']

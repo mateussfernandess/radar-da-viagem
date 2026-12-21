@@ -11,7 +11,7 @@ header{padding:0 28px;gap:22px;border-bottom:1px solid var(--line);background:#0
 .route-title i{font-size:.8rem;color:var(--aqua)}
 .sync{margin-left:auto;gap:10px}.sync span{font-size:.88rem;color:var(--muted);margin-right:5px}.sync span:before{display:inline-block;content:"";width:7px;height:7px;background:var(--dot,#7e94a3);border-radius:50%;margin-right:8px}
 .icon,#controls button{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;color:#d7e5f0}.icon{border:1px solid #293948}.rot svg{animation:spin 1.3s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
-nav{display:grid;grid-template-columns:.85fr 1fr 1.08fr 1.2fr 1.31fr 1.27fr;padding:0 16px;background:#101c29;border-bottom:1px solid #263747;z-index:3}
+nav{display:grid;grid-template-columns:.95fr 1fr 1fr 1.03fr 1fr 1.18fr 1.09fr;padding:0 16px;background:#101c29;border-bottom:1px solid #263747;z-index:3}
 nav button{display:flex;flex-direction:column;justify-content:center;gap:8px;position:relative;text-align:left;min-width:0;padding:0 clamp(10px,1.4vw,28px);border-bottom:3px solid transparent}
 nav button:not(:last-child):after{content:"";position:absolute;right:0;top:24%;height:52%;border-left:1px solid #273747}nav button.on{background:linear-gradient(0deg,#17423f87,#173e3c22);border-bottom-color:var(--aqua)}
 .daytop{width:100%;justify-content:space-between;gap:6px;color:#e6eef5;font-weight:650;font-size:.98rem}.on .daytop{color:var(--aqua)}.daytop>span{display:inline-flex;align-items:center;gap:7px}.daytop small{font-size:.76rem;text-transform:uppercase;font-weight:600;letter-spacing:.045em;color:var(--muted)}
@@ -153,3 +153,14 @@ h1 em{color:var(--aqua);font-style:normal}
  .marker{font-size:.8rem;padding:5px 7px}.marker b{font-size:.78rem;margin-left:5px}
  footer{position:static;min-height:0;padding:2px 12px calc(2px + env(safe-area-inset-bottom));font-size:.81rem}#openNews,#openAlerts{min-height:34px;padding:4px 10px;font-size:.86rem}
 }
+
+@media(min-width:901px) and (max-width:1120px){
+ nav{padding:0 5px}
+ nav button{padding:0 8px}
+ .daytop>span{gap:4px}
+ .daytop small{font-size:.68rem}
+ .daytop b{font-size:.82rem;gap:3px}
+ .trip{font-size:.77rem}
+}
+@media(min-width:1121px) and (max-width:1280px){.route-title{gap:6px;font-size:.84rem;padding-left:14px}}
+@media(min-width:901px){.route-title{white-space:nowrap}.trip{line-height:1.1}}

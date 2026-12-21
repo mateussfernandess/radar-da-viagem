@@ -91,12 +91,12 @@ function crossing(r){
  (river?'<p>'+link('https://pradoaqui.com.br/live','PradoAqui · rio em Três Marias')+'<br><small>A vista do rio não confirma a situação da ponte.</small></p>':'')+'</section>'
 }
 const cameraCorridors={
- 'BR-040':['bsb','cri','laf','con','bh','set','cur','francisco','jop','ptu'],
- 'BR-050':['cri','cat','ara','udi','uba','grande'],
- 'SP-330':['grande','rib','lim','cam','jun'],
+ 'BR-040':['bsb','val','luz','cri','laf','cto','con','nova','bh','set','fel','francisco','jop','ptu'],
+ 'BR-050':['cri','cag','cat','ara','udi','uba','grande'],
+ 'SP-330':['grande','rib','pir','lim','cam','jun'],
  'SP-348':['lim','cam','jun'],
  'BR-381':['ati','ext','pou','tre','lav'],
- 'BR-265':['lav','sjr'],'BR-383':['sjr','con'],'MG-443':['con','obr'],'MG-129':['laf','obr','op'],
+ 'BR-265':['lav','sjr'],'BR-383':['sjr','lag','ent','sbr','con'],'MG-030':['con'],'MG-443':['con','obr'],'MG-129':['laf','obr','op'],
  'BR-356':['op'],'AMG-405':['laf','stm'],
  'São Paulo':['sp','ibi','pau'],'Ouro Preto':['op','sfa','pil']
 };
