@@ -14,7 +14,7 @@
 .cam-line{width:100%;text-align:left;padding:13px 11px;border-radius:8px;font-weight:550;font-size:.94rem;min-height:46px;gap:12px}
 .cam-line+.cam-line{border-top:1px solid var(--line)}
 .cam-line small{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
-.cam-line:is([data-hub="bri"],[data-hub="dou"]) svg,.cam-crossing>div:first-child svg,.cam-weather button svg{color:#ffcd82}
+.cam-line.cam-noview svg,.cam-crossing>div:first-child svg,.cam-weather button svg{color:#ffcd82}
 #dialog.visual-dialog{width:min(1140px,95vw);max-width:100vw;max-height:92dvh;border-radius:18px}
 .visual-dialog .modalhead{padding:13px 21px}
 .visual-dialog #content{padding:16px 21px 19px;line-height:1.45}
@@ -48,6 +48,8 @@
 .cam-heading small{padding:3px 6px;background:#1b3040;color:#bfd4e6;border-radius:6px;white-space:nowrap;font-size:.74rem}
 .cam-image{width:100%;aspect-ratio:16/9;background:#06101b;min-height:122px}
 .cam-image iframe,.cam-live,.cam-offline{display:block;width:100%;height:100%;border:0}
+.cam-still,.cam-still img{display:block;width:100%;height:100%;object-fit:contain;color:#b0c9d9;font-size:.85rem}
+.cam-crossing p a{color:#96e0f4}
 .cam-live,.cam-offline{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;font-size:.94rem;text-decoration:none;color:#82e5d7;background:radial-gradient(ellipse at center,#19475488,transparent 75%),repeating-linear-gradient(145deg,#10202b 0 1px,#0a1724 1px 12px)}
 .cam-live small{color:#b0c9d9}
 .cam-live:hover{background-color:#174336;box-shadow:inset 0 0 0 2px #5ce5c1}

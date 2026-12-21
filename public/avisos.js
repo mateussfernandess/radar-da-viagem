@@ -13,13 +13,13 @@ function avNorm(value) {
   return avPlain(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 }
 function avHazard(value) {
-  return /chuv|lluvi|precipita|tempestad|torment|temporal|graniz|enxurr|alag|inunda|enchent|cheia|crecida|desbord|\bra(io|yo)s?\b|eletric|electric|rajad|rafag|\bvie?nto|\bvento|vendav|tornad|ciclon|chubasco|turbonad/.test(avNorm(value));
+  return /chuv|precipita|tempestad|torment|temporal|graniz|enxurr|alag|inunda|enchent|cheia|\braios?\b|eletric|rajad|\bvento|vendav|tornad|ciclon/.test(avNorm(value));
 }
 function avLevel(value) {
   const s = avNorm(value);
-  if (/extreme|extremo|grande perigo|vermelh|rojo/.test(s)) return 3;
-  if (/potencial|amar[eil]|moderate|minor/.test(s)) return 1;
-  if (/severe|perigo|laranja|naranja/.test(s)) return 2;
+  if (/extreme|extremo|grande perigo|vermelh/.test(s)) return 3;
+  if (/potencial|amarel|moderate|minor/.test(s)) return 1;
+  if (/severe|perigo|laranja/.test(s)) return 2;
   return 0;
 }
 function avDate(iso) {
@@ -50,10 +50,10 @@ function avValidRing(r) {
 }
 function avGeo(g) {
   if (typeof g==='string') { try { g=JSON.parse(g); } catch {return [];} }
-  if (g?.type==='FeatureCollection') return g.features.flatMap(avGeo);
+  if (g?.type==='FeatureCollection') return Array.isArray(g.features)?g.features.flatMap(avGeo):[];
   if (g?.type==='Feature') return avGeo(g.geometry);
   const polys = g?.type==='Polygon' ? [g.coordinates] : g?.type==='MultiPolygon' ? g.coordinates : [];
-  return polys.filter(p=>p?.length && p.every(avValidRing));
+  return Array.isArray(polys)?polys.filter(p=>Array.isArray(p) && p.length && p.every(avValidRing)):[];
 }
 function avBr(data,points,now) {
   if (!Array.isArray(data?.hoje) || (data.futuro!=null && !Array.isArray(data.futuro))) throw Error('INMET');
@@ -72,11 +72,17 @@ function avBr(data,points,now) {
     const start=avBrazilDate(a.data_inicio,a.hora_inicio), end=avBrazilDate(a.data_fim,a.hora_fim);
     if (!(end>start)) {ok=false;continue;}
     if (end<=now) continue;
-    const codes = new Set((String(a.geocodes||'')+','+String(a.municipios||'')).match(/\b\d{7}\b/g)||[]);
+    // INMET pode listar códigos IBGE no campo geocodes ou entre os municípios.
+    const areas=JSON.stringify([a.geocodes,a.municipios]);
+    const codes=new Set(areas.match(/\b\d{7}\b/g)||[]);
     const polys = avGeo(a.poligono);
     if (!codes.size && !polys.length) {ok=false;continue;}
-    const ids = points.filter(p=>p.code && (codes.has(String(p.code)) || (p.id==='bri'&&codes.has('5007901')) ||
-      polys.some(([outer,...holes])=>avInside(outer,p) && !holes.some(r=>avInside(r,p))))).map(p=>p.id);
+    // Um ponto na divisa pode receber o aviso de qualquer um dos municípios.
+    // Um mesmo município pode incluir vários pontos da visita urbana.
+    const ids=points.filter(p=>
+      codes.has(String(p.code)) || (Array.isArray(p.codes)&&p.codes.some(c=>codes.has(String(c)))) ||
+      polys.some(([outer,...holes])=>avInside(outer,p) && !holes.some(r=>avInside(r,p)))
+    ).map(p=>p.id);
     if (!ids.length) continue;
     const level = avLevel(a.severidade)||avLevel(a.aviso_cor);
     if (!level) {ok=false;continue;}
@@ -84,104 +90,12 @@ function avBr(data,points,now) {
   }
   return {ok,items};
 }
-// Leitura restrita aos campos do RSS e do CAP 1.2, com ou sem prefixo de namespace.
-// Não avaliamos markup nem resolvemos DTDs, entidades externas ou links arbitrários.
-function avTags(xml,key) {
-  const tag='(?:[\\w.-]+:)?'+key;
-  const re = new RegExp('<'+tag+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/'+tag+'\\s*>','gi');
-  return Array.from(xml.matchAll(re),m=>m[1]);
-}
-function avField(xml,key) {
-  return avPlain(avTags(xml,key)[0]);
-}
-function avXml(s) {
-  if (/<!DOCTYPE|<!ENTITY/i.test(s)) throw Error('XML');
-  return s.replace(/<!--[\s\S]*?-->/g,'');
-}
-function avCap(xml,points,now) {
-  const alert = avTags(avXml(xml),'alert')[0];
-  if (!alert) throw Error('CAP');
-  const id=avField(alert,'identifier'), msg=avNorm(avField(alert,'msgType'));
-  const status=avNorm(avField(alert,'status')), scope=avNorm(avField(alert,'scope'));
-  if (!id || !status || !msg || !scope) throw Error('CAP');
-  const result={id,refs:[],items:[],ok:true};
-  if (status!=='actual' || scope!=='public' || !['alert','update','cancel'].includes(msg)) return result;
-  if (msg!=='alert') {
-    const refs = avField(alert,'references').split(/\s+/).map(s=>s.split(',')[1]).filter(Boolean);
-    if (!refs.length) result.ok=false;
-    result.refs=refs;
-  }
-  if (msg==='cancel') return result;
-  const infos=avTags(alert,'info');
-  if (!infos.length) throw Error('CAP');
-  for (const info of infos) {
-    const event=avField(info,'event'), headline=avField(info,'headline');
-    if (!event && !headline) {result.ok=false;continue;}
-    if (!avHazard([event,headline,avField(info,'description')].join(' '))) continue;
-    const start=avDate(avField(info,'onset')||avField(info,'effective')||avField(alert,'sent'));
-    const end=avDate(avField(info,'expires'));
-    if (!(end>start)) {result.ok=false;continue;}
-    if (end<=now) continue;
-    const areas=avTags(info,'area');
-    if (!areas.length) {result.ok=false;continue;}
-    const ids=new Set(), colors=new Set();
-    for (const area of areas) {
-      // O CAP escreve latitude,longitude. O GeoJSON usa a ordem inversa.
-      const rings=avTags(area,'polygon').map(s=>avPlain(s).split(/\s+/).map(pair=>{
-        const p=pair.split(',');
-        return p.length===2 && p.every(Boolean)?[Number(p[1]),Number(p[0])]:[];
-      }));
-      if (!rings.length || !rings.every(avValidRing)) result.ok=false;
-      for (const r of rings.filter(avValidRing)) for (const p of points) if (!p.code && avInside(r,p)) {
-        ids.add(p.id);
-        colors.add(avLevel(avField(area,'areaDesc')));
-      }
-    }
-    if (!ids.size) continue;
-    const level=avLevel(avField(info,'severity'))||Math.max(...colors)||avLevel(event+' '+headline);
-    if (!level) {result.ok=false;continue;}
-    const title=(avHazard(event)?event:headline||event).slice(0,150);
-    result.items.push({ids:[...ids],title,level,start,end});
-  }
-  return result;
-}
 async function avGet(url,signal,limit) {
   const r=await fetch(url,{signal,redirect:'error',credentials:'omit',cache:'no-store'});
   if (!r.ok || Number(r.headers?.get?.('content-length'))>limit) throw Error('Fonte');
   const s=await r.text();
   if (!s || s.length>limit) throw Error('Fonte');
   return s;
-}
-async function avPy(points,now,signal) {
-  const base='https://cap-sources.s3.amazonaws.com/py-dmh-es/';
-  const feed=avXml(await avGet(base+'rss.xml',signal,1200000));
-  const channel=avTags(feed,'channel')[0];
-  if (!channel || !avField(channel,'title')) throw Error('RSS');
-  const urls=new Set(), parts=avTags(channel,'item');
-  let ok=true;
-  for (const part of parts) {
-    const link=avField(part,'link')||avField(part,'guid');
-    if (!link.startsWith(base) || !/^[a-z0-9_.-]+\.xml$/i.test(link.slice(base.length)) || link===base+'rss.xml') {
-      ok=false; continue;
-    }
-    urls.add(link);
-  }
-  const queue=[...urls].slice(0,24), records=[], superseded=new Set();
-  if (queue.length<urls.size) ok=false;
-  async function avWorker() {
-    while (queue.length && !signal.aborted) {
-      try {
-        const record=avCap(await avGet(queue.shift(),signal,550000),points,now);
-        if (!record.ok) ok=false;
-        for (const id of record.refs) superseded.add(id);
-        records.push(record);
-      } catch {ok=false;}
-    }
-  }
-  await Promise.all(Array.from({length:Math.min(4,queue.length)},avWorker));
-  const unique=new Map();
-  for (const a of records) if (!superseded.has(a.id)) for (const item of a.items) unique.set(JSON.stringify(item),item);
-  return {ok,items:[...unique.values()]};
 }
 async function avRequest(fn) {
   const controller=new AbortController();
@@ -199,9 +113,9 @@ async function avRequest(fn) {
 }
 async function avFetch(points) {
   const now=Date.now();
-  const [br,py]=await Promise.all([
-    avRequest(async signal=>avBr(JSON.parse(await avGet('https://apiprevmet3.inmet.gov.br/avisos/ativos',signal,8000000)),points,now)),
-    avRequest(signal=>avPy(points,now,signal))
-  ]);
-  return {br,py};
+  const br=await avRequest(async signal=>{
+    const body=await avGet('https://apiprevmet3.inmet.gov.br/avisos/ativos',signal,8000000);
+    return avBr(JSON.parse(body),points,now);
+  });
+  return {br};
 }

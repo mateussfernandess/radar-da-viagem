@@ -1,14 +1,10 @@
 'use strict';
 // Sources are separate on purpose: the optical frame and the IR scan have different dates.
-const bridgeInfo={
- dou:{title:'Rio Dourados',km:'65,2',section:'Nova Itamarati · Copo Sujo',page:133},
- bri:{title:'Rio Brilhante',km:'156,4',section:'Sidrolândia · Maracaju',page:132}
-};
-const bridgeRegister='https://www.agesul.ms.gov.br/wp-content/uploads/2026/07/SRE_MS_2026_PE.pdf#page=';
+const bridgeInfo=route.sites;
 const cloudLoop='https://www.cptec.inpe.br/dsat/';
-let satData=null,satAttempt=0,satLoading=false,satPoint='dou',satWidth=2,satChoice='latest';
+let satData=null,satAttempt=0,satLoading=false,satPoint='grande',satWidth=2,satChoice='latest';
 let detailData=null,satLayer='foto',detailWidth=500;
-const satHash=/^#satelite(?:-(dou|bri)(?:-(inpe|sar|gfm))?)?$/;
+const satHash=/^#satelite(?:-(grande|francisco)(?:-(inpe|sar|gfm))?)?$/;
 function syncBridgeLink(id,layer='foto'){
  const {location,history}=window;
  if(!location||!history||(!id&&!satHash.test(location.hash)))return;
@@ -25,7 +21,7 @@ function validCutout(frame,id,ir,now){
 }
 function bridgeFrames(source,id,now=Date.now()){
  const site=source?.sites?.[id],p=points[indices[id]];
- if(source?.v!==1||!p||site?.point?.[0]!==p.lon||site?.point?.[1]!==p.lat)return {};
+ if(source?.v!==1||!Object.hasOwn(bridgeInfo,id)||!p||site?.point?.[0]!==p.lon||site?.point?.[1]!==p.lat)return {};
  const out={};
  for(const key of ['latest','clear','goes']){
   const f=site[key];
@@ -36,7 +32,7 @@ function bridgeFrames(source,id,now=Date.now()){
 }
 function detailFrames(source,id,now=Date.now()){
  const rec=source?.sites?.[id],p=points[indices[id]],out={};
- if(source?.v!==1||!p||rec?.point?.[0]!==p.lon||rec?.point?.[1]!==p.lat)return out;
+ if(source?.v!==1||!Object.hasOwn(bridgeInfo,id)||!p||rec?.point?.[0]!==p.lon||rec?.point?.[1]!==p.lat)return out;
  for(const [key,days] of Object.entries({gfm:40,sar:45,prior:45,inpe:3653})){
   const f=rec[key],kind=key==='prior'?'sar':key;
   if(!Number.isSafeInteger(f?.at)||f.at>now||now-f.at>=days*24*H)continue;
@@ -50,8 +46,8 @@ function detailFrames(source,id,now=Date.now()){
  return out
 }
 function captureTime(t){
- const year=new Date(t-4*H).getUTCFullYear();
- return date(t,4)+'/'+year+' às '+time(t,4)+' MS'
+ const year=new Date(t-3*H).getUTCFullYear();
+ return date(t,3)+'/'+year+' às '+time(t,3)+' BRT'
 }
 function satAge(t,now){
  const minutes=Math.floor((now-t)/M);
@@ -62,15 +58,15 @@ function bridgeLinks(id){
  const coords='&lat='+p.lat+'&lng='+p.lon;
  return {google:'https://www.google.com/maps/@?api=1&map_action=map&center='+p.lat+'%2C'+p.lon+'&zoom=18&basemap=satellite',
    sentinel:'https://browser.dataspace.copernicus.eu/?zoom=14'+coords+'&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&date=latest',
-   register:bridgeRegister+ref.page}
+   register:ref.ref}
 }
 function shot(frame,ir){
  const detail=!ir&&satLayer==='inpe',width=ir?200:satWidth,dist=detail?fmt(detailWidth/4)+' m':ir?'50 km':width===1?'250 m':width===2?'500 m':'1 km';
  const names={foto:'Imagem da região da ponte',inpe:'Referência histórica do INPE',sar:'Intensidade do radar Sentinel-1',gfm:'Mapa de possíveis inundações'};
- const label=(ir?'Nuvens e superfície no infravermelho':names[satLayer])+' · '+bridgeInfo[satPoint].title+' · '+captureTime(frame.at);
+ const label=(ir?'Nuvens e superfície no infravermelho':names[satLayer])+' · '+bridgeInfo[satPoint].name+' · '+captureTime(frame.at);
  return '<div class="sat-shot '+(ir?'sat-ir':'sat-optical sat-'+satLayer)+'" style="--mag:'+(ir?1:detail?500/detailWidth:4/width)+'">'+
   '<img src="satellite/'+frame.file+'?v='+frame.at+'" alt="'+esc(label)+'">'+
-  (detail?'<span class="sat-archive">Arquivo · '+date(frame.at,4)+'/'+new Date(frame.at-4*H).getUTCFullYear()+'</span>':'')+
+  (detail?'<span class="sat-archive">Arquivo · '+date(frame.at,3)+'/'+new Date(frame.at-3*H).getUTCFullYear()+'</span>':'')+
   '<span class="sat-compass" aria-hidden="true">↑ N</span><span class="sat-aim" aria-hidden="true"></span>'+
   '<span class="sat-scale">'+dist+'</span><span class="sat-width">'+(detail?detailWidth+' m':width+' km')+' de lado</span></div>'
 }
@@ -84,7 +80,7 @@ function opticalHtml(site){
  const history=frame===site.clear;
  const controls=site.clear&&site.latest?
   '<div class="sat-scenes" role="group" aria-label="Passagem do Sentinel-2">'+
-   [['latest','Mais recente'],['clear','Menos nuvens']].map(([key,name])=>'<button data-scene="'+key+'" aria-pressed="'+(key===satChoice)+'">'+name+' · '+date(site[key].at,4)+'</button>').join('')+'</div>':'';
+   [['latest','Mais recente'],['clear','Menos nuvens']].map(([key,name])=>'<button data-scene="'+key+'" aria-pressed="'+(key===satChoice)+'">'+name+' · '+date(site[key].at,3)+'</button>').join('')+'</div>':'';
  return '<div class="sat-dateline"><b>Sentinel-2 · solo</b><span>'+captureTime(frame.at)+'</span></div>'+controls+
   '<div class="sat-timestamp '+(frame.center||history?'sat-amber':'')+'">'+(history?'Referência anterior':'Registro de satélite')+' · há '+satAge(frame.at,Date.now())+
   (frame.center?' · Nuvem ou sombra perto da ponte':'')+'</div>'+shot(frame,false)+
@@ -107,7 +103,7 @@ function groundHtml(site,extra){
  }
  const age='<div class="sat-timestamp sat-amber">Captura feita há '+satAge(f.at,Date.now())+' · sem atualização ao vivo</div>';
  if(kind==='sar'){
-  const compare=extra.prior?'<div class="sat-scenes" role="group" aria-label="Passagens do radar">'+[['latest','Mais recente',extra.sar],['prior','Anterior',extra.prior]].map(([mode,title,scan])=>'<button data-scene="'+mode+'" aria-pressed="'+(f===scan)+'">'+title+' · '+date(scan.at,4)+'</button>').join('')+'</div>':'';
+  const compare=extra.prior?'<div class="sat-scenes" role="group" aria-label="Passagens do radar">'+[['latest','Mais recente',extra.sar],['prior','Anterior',extra.prior]].map(([mode,title,scan])=>'<button data-scene="'+mode+'" aria-pressed="'+(f===scan)+'">'+title+' · '+date(scan.at,3)+'</button>').join('')+'</div>':'';
   return nav+title+compare+age+shot(f,false)+satSizes()+
    '<p class="sat-quality">O radar observa através das nuvens. Áreas escuras refletem menos sinal e podem ter várias causas. Para consultar possíveis inundações, toque em Cheias.</p>'+
    '<p class="sat-credit">'+link('https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc','Sentinel-1 RTC · Microsoft Planetary Computer')+' · órbita '+f.orbit+' · VV, contraste fixo · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</p>'
@@ -133,16 +129,18 @@ function paintBridge(){
  const focus=document.activeElement?.dataset;
  const selector=focus?.km?'[data-km="'+Number(focus.km)+'"]':focus?.view?'[data-view="'+satLayer+'"]':focus?.scene?'[data-scene="'+satChoice+'"]':null;
  for(const b of $('satTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.site===id));
- $('satInfo').textContent=bridgeRoads[id]+' · km '+ref.km+'   /   '+ref.section;
+ $('satInfo').textContent=ref.road+' · '+ref.section;
  $('satPictures').innerHTML='<section class="sat-ground">'+groundHtml(site,detailFrames(detailData,id))+'</section><section class="sat-sky">'+infraredHtml(site)+
    '<div class="sat-links">'+link(links.google,'Ampliar no Google Maps')+link(cloudLoop,'Animação do INPE')+'</div>'+
    '<p class="sat-quality">O mapa do Google serve de referência e pode mostrar uma imagem antiga.</p></section>';
  for(const img of $('satPictures').querySelectorAll('img')){
   img.onerror=()=>{const box=img.parentElement;if(box){box.className='sat-missing';box.textContent='Imagem indisponível nesta conexão.'}}
  }
- $('satNews').textContent='Notícias da '+bridgeRoads[id];
+ $('satNews').textContent='Notícias da '+ref.road;
+ const operator=crossingSources[id];
+ $('satOperator').innerHTML=link(operator.url,operator.name);
  const year=new Date((site.latest||site.clear)?.at||Date.now()).getUTCFullYear();
- $('satSources').innerHTML=link(links.register,'Coordenadas da Agesul')+' · '+link(links.sentinel,'Copernicus Browser')+' · '+link('https://registry.opendata.aws/noaa-goes/','NOAA GOES-19 / ABI C13')+'<br>Contains modified Copernicus Sentinel data '+year+' · '+link('https://registry.opendata.aws/sentinel-2-l2a-cogs/','Earth Search / AWS')+'.';
+ $('satSources').innerHTML=link(links.register,'Referência da travessia')+' · '+link(links.sentinel,'Copernicus Browser')+' · '+link('https://registry.opendata.aws/noaa-goes/','NOAA GOES-19 / ABI C13')+'<br>Contains modified Copernicus Sentinel data '+year+' · '+link('https://registry.opendata.aws/sentinel-2-l2a-cogs/','Earth Search / AWS')+'.';
  if(selector)$('satPictures').querySelector(selector)?.focus({preventScroll:true})
 }
 async function loadBridges(){
@@ -163,15 +161,15 @@ function tickBridges(){
  if(Date.now()-satAttempt>10*M)loadBridges();
  else paintBridge()
 }
-function openSatellite(id='dou',layer='foto'){
+function openSatellite(id,layer='foto'){
  satLayer=Object.hasOwn(satLayers,layer)?layer:'foto';
- satPoint=id==='bri'?'bri':'dou';satWidth=2;satChoice='latest';detailWidth=500;
+ satPoint=Object.hasOwn(bridgeInfo,id)?id:day===6?'francisco':'grande';satWidth=2;satChoice='latest';detailWidth=500;
  show('Satélite das pontes',
-  '<div id="satTabs" role="group" aria-label="Escolha a ponte">'+Object.entries(bridgeInfo).map(([k,v])=>'<button data-site="'+k+'">'+icon('sat',16)+v.title+'</button>').join('')+'</div>'+
+  '<div id="satTabs" role="group" aria-label="Escolha a ponte">'+Object.entries(bridgeInfo).map(([k,v])=>'<button data-site="'+esc(k)+'">'+icon('sat',16)+esc(v.name)+'</button>').join('')+'</div>'+
   '<p id="satInfo" aria-live="polite"></p>'+
-  '<p class="sat-limit">A mira marca a ponte. As imagens não confirmam se há água na pista ou se o trânsito está liberado.</p>'+
+  '<p class="sat-limit">A mira indica a travessia aproximada. As imagens não confirmam se há água na pista ou se o trânsito está liberado.</p>'+
   '<div id="satPictures"></div>'+
-  '<div class="sat-foot">'+link(channels.road,'Boletim BPMRv e Agesul')+'<button class="action" id="satNews"></button><button class="action" id="satAlerts">'+icon('bell',15)+' Avisos e vias</button></div>'+
+  '<div class="sat-foot"><span id="satOperator"></span>'+link(channels.road,'PRF')+'<button class="action" id="satNews"></button><button class="action" id="satAlerts">'+icon('bell',15)+' Avisos e vias</button></div>'+
   '<div id="satSources"></div>','satellite');
  syncBridgeLink(satPoint,satLayer);
  $('satTabs').onclick=e=>{
@@ -191,7 +189,7 @@ function openSatellite(id='dou',layer='foto'){
   if(b.dataset.scene)satChoice=b.dataset.scene;
   paintBridge()
  };
- $('satNews').onclick=()=>openRoad(bridgeRoads[satPoint]);
+ $('satNews').onclick=()=>openRoad(bridgeInfo[satPoint].road);
  $('satAlerts').onclick=alerts;
  if(Date.now()-satAttempt>2*M||!satData)loadBridges();
  else paintBridge()

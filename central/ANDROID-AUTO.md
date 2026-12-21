@@ -2,6 +2,10 @@
 
 O **Radar da Viagem** foi criado para rodar no Galaxy S26 Ultra e aparecer na tela do BYD Song Plus pelo Android Auto. A interface fica na central. O app usa o trecho programado para o dia, sem seguir a posição do carro por GPS.
 
+Use a **versão 1.1.0 ou posterior** para o roteiro Brasília → São Paulo → Ouro Preto → Santana dos Montes → Brasília. A versão 1.0.0 rejeita coordenadas a leste de 46° O, incluindo Ouro Preto.
+
+De 27/12/2026 a 01/01/2027, a central muda de etapa à meia-noite de Brasília. Nos dias 28 e 30 mostra somente os pontos urbanos de São Paulo e Ouro Preto, respectivamente. O retorno continua selecionado até as 03h de 02/01. Fora dessa janela aparece a rota completa.
+
 ## Obter o pacote de teste
 
 Entre no GitHub e abra [Actions](https://github.com/mateussfernandess/radar-da-viagem/actions). Escolha a execução bem-sucedida do Android Auto para a versão desejada. Em **Artifacts**, baixe e extraia o ZIP que contém o APK de depuração (`*-debug.apk`). O [GitHub exige login](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) para baixar artefatos.
