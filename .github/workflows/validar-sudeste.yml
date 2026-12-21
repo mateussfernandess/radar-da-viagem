@@ -13,3 +13,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python -uB vias.py
+      - run: node test-news.mjs && node news.mjs
+        env:
+          NEWS_PREVIOUS: https://mateussfernandess.github.io/radar-da-viagem/noticias.json

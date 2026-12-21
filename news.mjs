@@ -3,16 +3,55 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-export const roads = ['BR-060','BR-153','BR-163','BR-267','MS-162','MS-164','GO-184','GO-206','GO-050','BR-364','BR-158','BR-262']
+export const itinerary='sudeste-2627'
+// Siglas e municípios por corredor. Uma referência a outro trecho da mesma
+// rodovia continua pesquisável, mas não recebe o selo de referência local.
+const corridors={
+  'BR-040':/\b(?:brasilia|distrito federal|valparaiso de goias|cidade ocidental|luziania|cristalina|paracatu|lagoa grande|joao pinheiro|tres marias|ponte (?:sobre o |do )?rio sao francisco|felixlandia|curvelo|paraopeba|caetanopolis|sete lagoas|prudente de morais|capim branco|esmeraldas|ribeirao das neves|contagem|belo horizonte|nova lima|itabirito|moeda|belo vale|congonhas(?: do campo)?|conselheiro lafa[iy]ete|cristiano otoni|santana dos montes|serra da moeda|brumadinho)\b/,
+  'BR-050':/\b(?:cristalina|campo alegre de goias|ipameri|catalao|davinopolis|ouvidor|cumari|anhanguera\W+go|araguari|uberlandia|uberaba|delta\W+mg|ponte (?:sobre o |do )?rio grande|triangulo mineiro)\b/,
+  'SP-330':/\b(?:igarapava|ponte (?:sobre o |do )?rio grande|aramina|ituverava|guara|sao joaquim da barra|orlandia|sales oliveira|jardinopolis|ribeirao preto|cravinhos|sao simao|santa rita do passa quatro|porto ferreira|pirassununga|leme|araras|limeira|americana|nova odessa|sumare|campinas|valinhos|vinhedo|louveira|jundiai|cajamar|caieiras|perus|pirituba|marginal tiete|capital paulista)\b/,
+  'SP-348':/\b(?:cordeiropolis|santa gertrudes|limeira|santa barbara d.oeste|nova odessa|sumare|hortolandia|campinas|valinhos|vinhedo|itarupeva|jundiai|cajamar|caieiras|perus|pirituba|marginal tiete|capital paulista)\b/,
+  'BR-381':/\b(?:guarulhos|mairipora|serra da cantareira|terra preta|atibaia|braganca paulista|vargem\W+sp|extrema\W+mg|(?:em|de|a|perto de) extrema|camanducaia|cambui|corrego do bom jesus|estiva|pouso alegre|sao sebastiao da bela vista|sao goncalo do sapucai|campanha\W+mg|(?:em|de|perto de) campanha|tres coracoes|carmo da cachoeira|nepomuceno|lavras|ribeirao vermelho|perdoes)\b/,
+  'BR-265':/\b(?:lavras|itumirim|ingai|ijaci|itutinga|nazareno|conceicao da barra de minas|sao joao del[ -]?rei|rio das mortes)\b/,
+  'BR-383':/\b(?:sao joao del[ -]?rei|sao tiago|coronel xavier chaves|lagoa dourada|entre rios de minas|sao bra[sz] do suacui|jeceaba|congonhas)\b/,
+  'MG-443':/\b(?:sao bra[sz] do suacui|jeceaba|congonhas(?: do campo)?|ouro branco|acominas)\b/,
+  'MG-129':/\b(?:ouro branco|ouro preto|lavras novas|santa rita de ouro preto|serra de ouro branco|conselheiro lafa[iy]ete)\b/,
+  'BR-356':/\b(?:ouro preto|cachoeira do campo|itabirito|moeda|nova lima|belo horizonte|serra da santa|amaranth?ina)\b/,
+  'AMG-405':/\b(?:santana dos montes|conselheiro lafa[iy]ete|cristiano otoni|caranaiba)\b/
+}
+const urban=['São Paulo','Ouro Preto']
+export const roads=[...Object.keys(corridors),...urban]
 const day=86400000, maxAge=7*day
 const escapeRe=s=>s.replace(/[.*+?^${()}|[\]\\]/g,'\\$&')
 const normalize=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
-const variants=roads.map(key=>{
+const variants=Object.keys(corridors).map(key=>{
   const [uf,n]=key.split('-')
-  return [key,new RegExp('\\b'+uf+'\\s*[-–—‐‑‒.\\/−]?\\s*'+(n[0]==='0'?'0?'+n.slice(1):n)+'\\b','iu')]
+  const prefix=key==='BR-383'?'(?:br|mgc|mg)':key==='BR-265'?'(?:br|mgc)':uf
+  const number=key==='AMG-405'?'0?405':n[0]==='0'?'0?'+n.slice(1):n
+  return [key,new RegExp('\\b'+prefix+'\\s*[-–—‐‑‒.\\/−]?\\s*'+number+'\\b','iu')]
 })
-export const mentions=s=>variants.filter(([,re])=>re.test(s)).map(([k])=>k)
-const local=/\b(?:brasilia|distrito federal|recanto das emas|samambaia|santo antonio do descoberto|alexania|abadiania|anapolis|goiania|neropolis|abadia de goias|guapo|aragoiania|cezarina|cachoeira alta|indiara|acreuna|rio verde|jatai|serranopolis|itumirim|apore|chapadao (?:do sul|do ceu)|paraiso das aguas|camapua|bandeirantes|congonha|jaraguari|indubrasil|campo grande|sidrolandia|maracaju|vista alegre|copo sujo|itamarati|rio dourados|ponta pora|pedro juan(?: caballero)?)\b/
+const nicknames={
+  'BR-381':/\b(?:rodovia|autopista|arteris|na|da|pela|a)\s+fernao dias\b|\bfernao dias\b.{0,30}\b(?:km|pista|rodovia|bloque|interdi|transito|engarraf|acidente)/,
+  'SP-330':/\b(?:rodovia|sistema|via|na|da|pela)\s+anhanguera\b|\banhanguera\b.{0,30}\b(?:km|pista|rodovia|bloque|interdi|transito|engarraf|acidente)/,
+  'SP-348':/\b(?:rodovia|via|na|da|pela) dos bandeirantes\b|\b(?:na|pela) bandeirantes\b(?!\s*(?:\(|-|,|\/)\s*(?:pr|ms)\b)|\banhanguera\s*[-–—/]\s*bandeirantes\b/,
+  'BR-356':/\brodovia dos inconfidentes\b/,
+  'MG-443':/\brodovia (?:governador |gov\.? )?aureliano chaves\b/,
+  'AMG-405':/\b(?:rodovia|estrada|acesso) (?:de |para |a )?santana dos montes\b/
+}
+const impact=/\b(?:chuva|temporal|temporais|tempestad|alag|enxurr|enchent|inund|interdi|bloque|desliz|desab|desmoron|queda de (?:arvore|barreira|muro|pedra)|rolamento de (?:rocha|pedra)|erosao|cratera|granizo|rajada|ventania|vendaval|raios?\b|transbord|transito|trafego|congestion|lentidao|desvio|restricao de circulacao|alerta (?:de|da defesa civil)|risco geologico|calor intenso|onda de calor)/
+const metro=/\b(?:capital paulista|cidade de sao paulo|municipio de sao paulo|avenida paulista|av\.? paulista|ibirapuera|marginal (?:do )?(?:tiete|pinheiros)|zona (?:sul|norte|leste|oeste|central) de (?:sp|sao paulo)|centro de sao paulo)\b/
+function cityKeys(t){
+  if(!impact.test(t))return []
+  const keys=[]
+  if(metro.test(t)||/\b(?:em sao paulo|sao paulo (?:entra|tem|registra|enfrenta|recebe|sofre)|moema(?:,? (?:sp|sao paulo)| na zona sul))\b/.test(t)&&
+    !/\b(?:litoral|interior|estado de sao paulo|sao paulo (?:fc|futebol)|tricolor paulista|morumbi|campeonato paulista)\b/.test(t))keys.push('São Paulo')
+  if(/\b(?:ouro preto|lavras novas)\b/.test(t)&&!/\b(?:ouro preto (?:do oeste|d.oeste|ro\b)|bairro ouro preto|vila ouro preto|rondonia)\b/.test(t))keys.push('Ouro Preto')
+  return keys
+}
+export function mentions(s){
+  const t=normalize(s)
+  return [...variants.filter(([k,re])=>re.test(t)||nicknames[k]?.test(t)).map(([k])=>k),...cityKeys(t)]
+}
 const entities={amp:'&',quot:'"',apos:"'",gt:'>',lt:'<',nbsp:' ',ndash:'–',mdash:'—',hellip:'…',ldquo:'“',rdquo:'”',lsquo:'‘',rsquo:'’'}
 function decode(s){
   return s.replace(/&(#[xX][\da-fA-F]+|#\d+|[A-Za-z]+);/g,(token,k)=>{
@@ -61,15 +100,30 @@ export function parseFeed(xml,feed,now=Date.now()){
     // Notícias agrupadas do Google incluem outras manchetes na descrição.
     // Para elas, exigir a estrada no próprio título evita confundir reportagens.
     const context=feed.road?'':field(raw,'description')+' '+field(raw,'content:encoded')
-    const text=title+' '+context, keys=mentions(text)
+    // Limitar vínculos geográficos ao próprio título ou ao trecho adjacente à
+    // citação no RSS regional. Um rodapé com uma lista de cidades não qualifica.
+    const titleKeys=mentions(title),bodyKeys=context?mentions(context):[]
+    const keys=roads.filter(k=>titleKeys.includes(k)||(!urban.includes(k)&&bodyKeys.includes(k)))
     if(!keys.length)continue
-    items.push({title,source,url,at,roads:keys,local:local.test(normalize(text)),via:mentions(title).length?'título':'texto'})
+    const headline=normalize(title),body=normalize(context)
+    const localRoads=keys.filter(k=>{
+      if(urban.includes(k))return true
+      if(titleKeys.includes(k)&&corridors[k].test(headline))return true
+      if(!bodyKeys.includes(k))return false
+      const pattern=variants.find(([id])=>k===id)[1]
+      const matcher=nicknames[k]?new RegExp('(?:'+pattern.source+'|'+nicknames[k].source+')','gi'):new RegExp(pattern,'gi')
+      for(const {index:pos} of body.matchAll(matcher)){
+        if(corridors[k].test(body.slice(Math.max(0,pos-110),pos+120)))return true
+      }
+      return false
+    })
+    items.push({title,source,url,at,roads:keys,local:localRoads.length>0,localRoads,via:titleKeys.length?'título':'texto'})
   }
   if(count&&!dated)throw Error('Itens sem data válida')
   return {count,items}
 }
 function titleKey(title){
-  return normalize(title).replace(/\b(br|ms|go)\s*[-–—‐‑‒.\/−]?\s*0?(\d{2,3})\b/g,'$1$2').replace(/[^a-z0-9]/g,'')
+  return normalize(title).replace(/\b(br|sp|mg|mgc|amg)\s*[-–—‐‑‒.\/−]?\s*0?(\d{2,3})\b/g,'$1$2').replace(/[^a-z0-9]/g,'')
 }
 export function mergeNews(items,now=Date.now()){
   const byUrl=new Map(),byTitle=new Map(),out=[]
@@ -78,34 +132,53 @@ export function mergeNews(items,now=Date.now()){
     const source=plain(item.source).slice(0,100),title=cleanTitle(item.title,source)
     const keys=roads.filter(k=>item.roads.includes(k)),url=link(item.url),key=titleKey(title)
     if(!source||!key||!url||!keys.length)continue
-    const record={title,source,url,at:item.at,roads:keys,local:item.local===true,via:item.via==='texto'?'texto':'título'}
+    const localRoads=keys.filter(k=>Array.isArray(item.localRoads)?item.localRoads.includes(k):item.local===true)
+    const record={title,source,url,at:item.at,roads:keys,local:localRoads.length>0,localRoads,via:item.via==='texto'?'texto':'título'}
     const prev=byUrl.get(url)||byTitle.get(key)
     if(!prev)out.push(record)
     else{
       const direct=u=>new URL(u).hostname!=='news.google.com'
       const preferred=direct(url)>direct(prev.url)?record:prev
       const merged={...preferred,at:prev.url===url?Math.min(prev.at,record.at):preferred.at,
-        roads:[...new Set([...prev.roads,...keys])],local:prev.local||record.local}
+        roads:[...new Set([...prev.roads,...keys])],local:prev.local||record.local,localRoads:[...new Set([...prev.localRoads,...localRoads])]}
       Object.assign(prev,merged)
     }
     byTitle.set(key,prev||record);byUrl.set(url,prev||record)
   }
   return out.sort((a,b)=>b.at-a.at)
 }
+const lookup={
+  'BR-381':['Fernão Dias'],
+  'SP-330':['Rodovia Anhanguera'],
+  'SP-348':['Rodovia dos Bandeirantes'],
+  'BR-383':['MGC-383','MG-383'],
+  'BR-265':['MGC-265'],
+  'MG-443':['Rodovia Governador Aureliano Chaves'],
+  'BR-356':['Rodovia dos Inconfidentes'],
+  'AMG-405':['AMG-0405','AMG 0405','acesso a Santana dos Montes','estrada de Santana dos Montes']
+}
 function search(road){
   const [uf,n]=road.split('-')
-  const aliases=[road,uf+' '+n,uf+n]
-  if(n.startsWith('0'))aliases.push(uf+'-'+Number(n))
-  const q=aliases.map(a=>'"'+a+'"').join(' OR ')+' when:7d'
+  let terms
+  if(urban.includes(road)){
+    const city=road==='São Paulo'?'("cidade de São Paulo" OR "capital paulista" OR "Ibirapuera" OR "Avenida Paulista")':'"Ouro Preto" MG'
+    terms=city+' (chuva OR alagamento OR interdição OR deslizamento OR trânsito OR temporal)'
+  }else{
+    const aliases=[road,uf+' '+n,uf+n,...(lookup[road]||[])]
+    if(n.startsWith('0'))aliases.push(uf+'-'+Number(n))
+    terms='('+aliases.map(a=>'"'+a+'"').join(' OR ')+')'
+  }
+  const q=terms+' when:7d'
   return {road,name:'Google Notícias · '+road,url:'https://news.google.com/rss/search?'+new URLSearchParams({q,hl:'pt-BR',gl:'BR',ceid:'BR:pt-419'})}
 }
+const g1=(name,path)=>({name:'g1 '+name,url:'https://g1.globo.com/rss/g1/'+path})
 export const feeds=[
   ...roads.map(search),
-  {name:'Campo Grande News',url:'https://www.campograndenews.com.br/rss/rss.xml'},
-  {name:'Ponta Porã Informa',url:'https://www.pontaporainforma.com.br/feed/'},
-  {name:'g1 Goiás',url:'https://g1.globo.com/rss/g1/goias'},
-  {name:'g1 Mato Grosso do Sul',url:'https://g1.globo.com/rss/g1/ms/mato-grosso-do-sul'},
-  {name:'g1 Distrito Federal',url:'https://g1.globo.com/rss/g1/distrito-federal'}
+  g1('Distrito Federal','distrito-federal'),g1('Goiás','goias'),
+  g1('Triângulo Mineiro','mg/triangulo-mineiro'),g1('Minas Gerais','minas-gerais'),
+  g1('São Paulo','sao-paulo'),g1('Sul de Minas','mg/sul-de-minas'),
+  g1('Ribeirão Preto e Franca','sp/ribeirao-preto-franca'),g1('Campinas e região','sp/campinas-regiao'),
+  g1('Zona da Mata e Campo das Vertentes','mg/zona-da-mata')
 ]
 export function retryUntil(header,now){
   const text=String(header??'').trim()
@@ -144,7 +217,10 @@ export async function collect(now=Date.now(),options={}){
   const stop=AbortSignal.timeout(options.budget??22000)
   const clock=options.clock??Date.now,wait=options.wait??sleep
   const origin=clock()
-  const old=options.cache??await previous(AbortSignal.any([stop,AbortSignal.timeout(4000)]))
+  const cache=options.cache??await previous(AbortSignal.any([stop,AbortSignal.timeout(4000)]))
+  // A migração descarta matérias, datas e cursores antigos, preservando o
+  // prazo de espera pedido por cada provedor.
+  const old=cache?.itinerary===itinerary?cache:{cooldown:cache?.cooldown}
   const groups=Map.groupBy(feeds,f=>new URL(f.url).hostname)
   const cooldown={},cursor={},good=[]
   await Promise.all([...groups].map(async ([host,list])=>{
@@ -188,7 +264,7 @@ export async function collect(now=Date.now(),options={}){
   const items=mergeNews([...good.flat(),...(old.items??[])],now)
   const last=Number.isFinite(old.at)&&old.at<=now?old.at:null
   console.log('Notícias:',good.length,'de',feeds.length,'consultas válidas ·',items.length,'títulos ·',items.filter(x=>x.local).length,'com indício local')
-  return {at:good.length?now:last,attemptedAt:now,ok:good.length===feeds.length,
+  return {itinerary,at:good.length?now:last,attemptedAt:now,ok:good.length===feeds.length,
     feeds:good.length,totalFeeds:feeds.length,roads,items,cooldown,cursor}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

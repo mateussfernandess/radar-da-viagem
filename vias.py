@@ -14,7 +14,7 @@ trips=[
     [bsb,(-48.266144,-18.884344),(-47.758028,-21.241345),sp],
     [sp,(-44.978207,-21.269287),(-44.243485,-21.11327),(-43.962154,-20.626521),(-43.688475,-20.51499),op],
     [op,(-43.688475,-20.51499),(-43.790829,-20.687939),cristiano,stm],
-    [stm,cristiano,(-44.229658,-19.57445),(-45.250247,-18.18914),(-47.828829,-16.363455),bsb]]
+    [stm,cristiano,(-44.229658,-19.57445),(-45.250247,-18.18914),(-47.828829,-16.363455),(-47.98606,-16.073634),bsb]]
 def slim(q):
     if len(q)<3: return q
     x,y=q[0]
@@ -33,7 +33,7 @@ def enc(k,v):
     for j in range(0,len(raw),4500):
         print('GEOD '+k+' '+raw[j:j+4500])
 for i,trip in enumerate(trips):
-    if i==2:continue
+    if i!=3:continue
     args=';'.join(','.join(map(str,p)) for p in trip)
     for host in ('https://router.project-osrm.org','https://routing.openstreetmap.de/routed-car'):
         time.sleep(1.4)
@@ -51,13 +51,3 @@ for i,trip in enumerate(trips):
             break
         except Exception as e:
             print('FAIL',i,host,type(e).__name__,str(e)[:100])
-try:
-    import csv,io
-    url='https://dados.antt.gov.br/dataset/f9cdb7dc-549f-4bd3-97aa-a35bdff94c26/resource/80cd0864-b0ca-4ab5-bf5a-ffcbeec33235/download/pontes-e-similares-das-rodovias-concedidas.csv'
-    with urlopen(url,timeout=15) as res:
-        lines=res.read(24000000).decode('latin1').splitlines()
-        print('OBS ANTT',lines[0][:260])
-        for line in lines:
-            if ('Delta' in line or 's Marias' in line or 'rio grande' in line.lower() and ('050' in line or 'Delta' in line)) and ('207' in line or '28' in line or 'rancisco' in line):
-                print('OBS ANTT',line[:370])
-except Exception as exc:print('FAIL ANTT',str(exc)[:100])
