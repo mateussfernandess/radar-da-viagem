@@ -17,6 +17,13 @@ for(const p of points){
 if(!points.length||new Set(points.map(p=>p.id)).size!==points.length)throw Error('Pontos ausentes ou repetidos')
 const now=Date.now()
 const [wx,alerts]=await Promise.all([forecasts(16,points),avFetch(points)])
+// Retente uma resposta incompleta sem estender a validade dos avisos já lidos.
+if(!alerts.br.ok){
+ console.warn('INMET sem confirmação. Repetindo a consulta.')
+ await new Promise(r=>setTimeout(r,2300))
+ const retry=await avFetch(points)
+ alerts.br=mergeData({wx:{},br:alerts.br},retry).br
+}
 const missing=points.filter(p=>!wx[p.id]);
 if(missing.length){
  console.log('Repetindo consulta para',missing.length,'pontos');

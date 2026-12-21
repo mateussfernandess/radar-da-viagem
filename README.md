@@ -13,7 +13,7 @@ Acompanhe o circuito de **27/12/2026 a 01/01/2027** em 43 pontos de Brasília, G
 | 31/12 | Ouro Preto → Ouro Branco → Cristiano Otoni → Santana dos Montes | 12h–14h10 | 97 km |
 | 01/01 | Santana dos Montes → Belo Horizonte → Três Marias → Brasília pela BR-040 | 07h–22h35 | 865 km |
 
-O percurso usa vias de referência. Os horários intermediários e as chegadas são aproximações do modelo de rotas. As janelas incluem 90, 60, 15 e 90 minutos de paradas estimadas nos quatro dias de estrada, respectivamente. Os horários dos passeios são sugestões para monitoramento. Ajustar o horário no navegador desloca as previsões daquele dia somente no aparelho.
+O percurso usa vias de referência. Os horários intermediários e as chegadas são aproximações do modelo de rotas. As janelas incluem 90, 60, 15 e 90 minutos de paradas estimadas nos quatro dias de estrada, respectivamente. Os horários dos passeios são sugestões para monitoramento. Em Santana dos Montes a cobertura de 31/12 inclui a virada até 1h do dia seguinte. Ajustar o horário no navegador desloca as previsões daquele dia somente no aparelho.
 
 ## Leitura
 

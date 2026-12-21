@@ -19,7 +19,9 @@ function plan(day,now=Date.now(),shift=0){
    const ix=indices[l.ids[i]],p=points[ix];
    const eta=day?start+(minutes+shift)*M+p.offset*H:now;
    const from=day?(l.until?eta:eta-H):now;
-   const to=day?(l.until?start+(l.until[i]+shift)*M+p.offset*H:eta+H):from+3*H;
+   let to=day?(l.until?start+(l.until[i]+shift)*M+p.offset*H:eta+H):from+3*H;
+   // O fim do Réveillon segue o relógio, mesmo ao simular outra saída.
+   if(l.stayUntil && i===l.ids.length-1)to=Math.max(to,start+l.stayUntil*M+p.offset*H);
    return {p,ix,eta,from,to}
  })
 }

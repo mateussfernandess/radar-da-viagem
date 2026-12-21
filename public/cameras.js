@@ -97,8 +97,8 @@ const cameraCorridors={
  'SP-348':['lim','cam','jun'],
  'BR-381':['ati','ext','pou','tre','lav'],
  'BR-265':['lav','sjr'],'BR-383':['sjr','lag','ent','sbr','con'],'MG-030':['con'],'MG-443':['con','obr'],'MG-129':['laf','obr','op'],
- 'BR-356':['op'],'AMG-405':['laf','stm'],
- 'São Paulo':['sp','ibi','pau'],'Ouro Preto':['op','sfa','pil']
+ 'BR-356':['op'],'AMG-405':['cto','stm'],
+ 'São Paulo':['sp','ibi','pau'],'Ouro Preto':['op','sfa','pil','casa']
 };
 function corridorLinks(rows){
  const ids=new Set(rows.map(r=>r.p.id));

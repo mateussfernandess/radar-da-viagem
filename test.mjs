@@ -67,8 +67,11 @@ for(let d=1;d<legs.length;d++){
    assert.equal(row.from,row.eta)
    assert.equal(row.to,Date.UTC(2026,11,26+d,3,leg.until[i]))
   }
-  else {assert.equal(row.from,row.eta-H);assert.equal(row.to,row.eta+H)}
-  for(const key of ['eta','from','to'])assert.equal(shifted[i][key],row[key]+90*60000)
+  else {
+   assert.equal(row.from,row.eta-H)
+   assert.equal(row.to,d===5&&row.p.id==='stm'?Date.parse('2027-01-01T01:00:00-03:00'):row.eta+H)
+  }
+  for(const key of ['eta','from','to'])assert.equal(shifted[i][key],row[key]+(d===5&&row.p.id==='stm'&&key==='to'?0:90*60000))
  })
  assert.deepEqual(rows.filter(r=>bridges.includes(r.p.id)).map(r=>r.p.id),d===1?['grande']:d===6?['francisco']:[])
 }

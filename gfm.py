@@ -62,7 +62,7 @@ def _scenes(features, now):
                 candidates[(at, key)] = layers
         except (KeyError, AttributeError, TypeError, ValueError, OverflowError):
             continue
-    return [(at, key, candidates[at, key]) for at, key in sorted(candidates, reverse=True)[:3]]
+    return [(at, key, candidates[at, key]) for at, key in sorted(candidates, reverse=True)[:8]]
 
 
 def _search(point, now):
@@ -175,7 +175,8 @@ def test():
         stamp = datetime.fromtimestamp((now-day*DAY)/1000, timezone.utc).isoformat()
         return dict(collection='GFM', id='GFM_'+str(day), properties={'datetime': stamp}, assets=assets)
     scenes = _scenes([mock(n) for n in [41, 40, 4, -1, 3, 0, 3, 1]], now)
-    assert [s[0] for s in scenes] == [now, now-DAY, now-3*DAY]
+    assert [s[0] for s in scenes] == [now, now-DAY, now-3*DAY, now-4*DAY, now-40*DAY]
+    assert len(_scenes([mock(n) for n in range(12)], now)) == 8
     assert not _scenes([mock(-1), mock(41), dict(mock(0), collection='other')], now)
     for url in [root+'../test.tif', root+'x.tif?token=bad', 'https://evil.invalid/test.tif',
                 'http://data.eodc.eu/collections/test.tif', root+'bad%2Fx.tif']:
